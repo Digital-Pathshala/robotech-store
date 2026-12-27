@@ -13,19 +13,48 @@ import { errorHandler } from "./lib/async-handler.js";
 export class AppServer {
   public readonly app = express();
   private readonly port: number;
-  private readonly corsOrigin: string;
+  private readonly allowedOrigins: string[];
 
   constructor() {
     this.port = Number(process.env.PORT || 4000);
-    this.corsOrigin = process.env.CORS_ORIGIN || "http://localhost:3000";
+    this.allowedOrigins = this.parseAllowedOrigins(process.env.CORS_ORIGIN);
     this.configureMiddleware();
     this.registerRoutes();
     this.configureErrorHandling();
     this.registerProcessSafetyNets();
   }
 
+  private parseAllowedOrigins(raw?: string): string[] {
+    const source = raw?.trim() || "http://localhost:3000";
+    return source
+      .split(",")
+      .map((origin) => origin.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+  }
+
   private configureMiddleware(): void {
-    this.app.use(cors({ origin: this.corsOrigin, credentials: true }));
+    const corsOptions: cors.CorsOptions = {
+      origin: (origin, callback) => {
+        // Allow server-to-server, curl, and Render health checks with no Origin header
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        const normalized = origin.trim().replace(/\/+$/, "");
+        if (this.allowedOrigins.includes(normalized)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
+      credentials: true,
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+      optionsSuccessStatus: 204,
+    };
+
+    this.app.use(cors(corsOptions));
+    this.app.options("*", cors(corsOptions));
     this.app.use(express.json({ limit: "2mb" }));
   }
 
