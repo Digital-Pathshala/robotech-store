@@ -4,7 +4,13 @@ import { RequireRole } from "@/components/RequireRole";
 const CUSTOMER_NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Browse products", href: "/dashboard/products" },
-  { label: "My orders", href: "/dashboard/orders" },
+  {
+    label: "My orders",
+    children: [
+      { label: "All orders", href: "/dashboard/orders" },
+      { label: "Order detail", href: "/dashboard/orders?view=detail" },
+    ],
+  },
   { label: "Carts", href: "/dashboard/carts" },
   { label: "Service inquiries", href: "/dashboard/inquiries" },
   { label: "Profile", href: "/dashboard/profile" },

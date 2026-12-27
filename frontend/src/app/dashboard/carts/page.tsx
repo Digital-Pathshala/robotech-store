@@ -1,29 +1,43 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { MapPin, Minus, Plus, Trash2 } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, Package, Pencil, Search, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
-import { getSessionUser } from "@/lib/auth-client";
 import { useToast } from "@/components/Toast";
 import { formatRs } from "@/lib/catalog-data";
+import {
+  formatDisplayDate,
+  inferUnit,
+  matchesDateFilter,
+  type DateMode,
+} from "@/lib/date-utils";
+import { DateModeSelector } from "@/components/DateModeSelector";
+import { WireframeImageGallery } from "@/components/WireframeImageGallery";
+import { ConfirmDeleteModal, Modal } from "@/components/Modal";
+import { CenteredSpinner, Spinner } from "@/components/Spinner";
 
-const PAYMENT_METHODS = [
-  { label: "Mobile Banking", value: "MOBILE_BANKING" },
-  { label: "eSewa", value: "ESEWA" },
-  { label: "Khalti", value: "KHALTI" },
-  { label: "Cash on Delivery", value: "COD" },
-] as const;
+interface CartMedia {
+  id: string;
+  url: string;
+  altText?: string | null;
+  isPrimary?: boolean;
+}
 
 interface CartLine {
   id: string;
   productId: string;
   productName: string;
+  productType?: string;
   categoryName: string;
+  imageUrl?: string | null;
+  media?: CartMedia[];
   quantity: number;
   unitPrice: number;
   discountPercent: number;
   lineTotal: number;
+  status?: string;
+  createdAt?: string;
 }
 
 interface CartPayload {
@@ -35,9 +49,14 @@ interface CartPayload {
   grandTotal: number;
 }
 
-export default function CartsPage() {
+function CartsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { showToast } = useToast();
+
+  const viewParam = searchParams.get("view");
+  const idParam = searchParams.get("id");
+
   const [cart, setCart] = useState<CartPayload>({
     items: [],
     subtotal: 0,
@@ -46,252 +65,375 @@ export default function CartsPage() {
     vatAmount: 0,
     grandTotal: 0,
   });
-  const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]["value"]>("ESEWA");
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [addressLine, setAddressLine] = useState("");
-  const [savedAddresses, setSavedAddresses] = useState<{ label: string; address: string }[]>([]);
-  const [selectedAddressMode, setSelectedAddressMode] = useState<string>("NEW");
-  const [submitting, setSubmitting] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const [dateMode, setDateMode] = useState<DateMode>("NP");
+
+  const [editItem, setEditItem] = useState<CartLine | null>(null);
+  const [editQty, setEditQty] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<CartLine | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const loadCart = () => {
     apiFetch<CartPayload>("/cart")
       .then((data) => setCart(data))
       .catch((err: Error) => {
         showToast({ type: "error", title: "Could Not Load Cart", message: err.message });
-      });
+      })
+      .finally(() => setLoaded(true));
   };
 
   useEffect(() => {
-    const user = getSessionUser();
-    if (user) {
-      setCustomerName(user.fullName);
-      setCustomerEmail(user.email);
-    }
     loadCart();
-    apiFetch<{ user: { phone?: string | null; savedAddresses?: { label: string; address: string }[] } }>("/auth/me")
-      .then((res) => {
-        if (res.user.phone) setCustomerPhone((prev) => prev || res.user.phone || "");
-        const list = res.user.savedAddresses ?? [];
-        setSavedAddresses(list);
-        if (list.length > 0) {
-          setSelectedAddressMode("0");
-          setAddressLine(list[0].address);
-        }
-      })
-      .catch(() => {});
   }, []);
 
-  const updateQty = async (productId: string, nextQty: number) => {
-    if (nextQty <= 0) {
-      await removeItem(productId);
-      return;
-    }
+  const filteredItems = useMemo(() => {
+    return cart.items.filter((item) => {
+      const q = search.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        item.productName.toLowerCase().includes(q) ||
+        item.categoryName.toLowerCase().includes(q);
+      const itemStatus = item.status || "IN_CART";
+      const matchStatus = statusFilter === "all" || itemStatus === statusFilter;
+      const matchDate = matchesDateFilter(item.createdAt, dateFilter);
+      return matchSearch && matchStatus && matchDate;
+    });
+  }, [cart.items, search, statusFilter, dateFilter]);
+
+  const handleUpdateQty = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editItem) return;
+    setBusy(true);
     try {
-      const updated = await apiFetch<CartPayload>(`/cart/items/${productId}`, {
+      const updated = await apiFetch<CartPayload>(`/cart/items/${editItem.productId}`, {
         method: "PATCH",
-        body: JSON.stringify({ quantity: Math.min(999, nextQty) }),
+        body: JSON.stringify({ quantity: Math.max(1, Math.min(999, Number(editQty) || 1)) }),
       });
       setCart(updated);
+      setEditItem(null);
+      showToast({ type: "success", title: "Updated", message: "Cart item quantity updated." });
     } catch (err) {
       showToast({ type: "error", title: "Update Failed", message: (err as Error).message });
+    } finally {
+      setBusy(false);
     }
   };
 
-  const removeItem = async (productId: string) => {
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setBusy(true);
     try {
-      const updated = await apiFetch<CartPayload>(`/cart/items/${productId}`, {
+      const updated = await apiFetch<CartPayload>(`/cart/items/${deleteTarget.productId}`, {
         method: "DELETE",
       });
       setCart(updated);
-      showToast({ type: "success", title: "Item Removed", message: "Removed item from your cart." });
+      setDeleteTarget(null);
+      showToast({ type: "success", title: "Removed", message: "Removed item from your cart." });
     } catch (err) {
       showToast({ type: "error", title: "Remove Failed", message: (err as Error).message });
-    }
-  };
-
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cart.items.length === 0) {
-      showToast({ type: "error", title: "Empty Cart", message: "Your cart is empty." });
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await apiFetch<{ order: { orderNumber: string } }>("/commerce/orders", {
-        method: "POST",
-        body: JSON.stringify({
-          items: cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-          paymentMethod,
-          customerName,
-          customerEmail,
-          customerPhone,
-          addressLine,
-        }),
-      });
-      const cleared = await apiFetch<CartPayload>("/cart", { method: "DELETE" });
-      setCart(cleared);
-      showToast({
-        type: "success",
-        title: "Order Placed",
-        message: `Order ${res.order.orderNumber} placed via ${paymentMethod}.`,
-      });
-      router.push("/dashboard/orders");
-    } catch (err) {
-      showToast({ type: "error", title: "Order Failed", message: (err as Error).message });
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <h1 className="font-heading text-2xl font-bold text-brand-navy">Carts & Place Order</h1>
+  if (viewParam === "detail") {
+    const detailItem = cart.items.find((i) => i.id === idParam || i.productId === idParam) || cart.items[0] || null;
+    if (!loaded) {
+      return <CenteredSpinner className="py-16" />;
+    }
+    if (!detailItem) {
+      return (
+        <div className="space-y-4">
+          <h1 className="font-heading text-3xl font-bold text-brand-navy">Cart details</h1>
+          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+            No cart items found.
+          </div>
+        </div>
+      );
+    }
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <form onSubmit={handleCheckout} className="lg:col-span-2 bg-brand-surface rounded-xl border border-slate-200 p-6 space-y-5">
-          <div className="space-y-2">
-            <h2 className="font-heading text-lg font-semibold">Cart Items ({cart.items.length})</h2>
-            {cart.items.length === 0 ? (
-              <p className="text-sm text-slate-500 py-4">Your cart is empty. Browse products to add items.</p>
-            ) : (
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
-                {cart.items.map((item) => (
-                  <div key={item.id} className="p-3 flex items-center justify-between gap-3 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-brand-navy truncate">{item.productName}</p>
-                      <p className="text-xs text-slate-500">
-                        {formatRs(item.unitPrice)} {item.discountPercent > 0 ? `(-${item.discountPercent}%)` : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button type="button" onClick={() => updateQty(item.productId, item.quantity - 1)} className="h-7 w-7 rounded border border-slate-300 flex items-center justify-center">
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="w-6 text-center font-semibold">{item.quantity}</span>
-                      <button type="button" disabled={item.quantity >= 999} onClick={() => updateQty(item.productId, item.quantity + 1)} className="h-7 w-7 rounded border border-slate-300 flex items-center justify-center disabled:opacity-40">
-                        <Plus className="h-3 w-3" />
-                      </button>
-                      <span className="w-20 text-right font-semibold">{formatRs(item.lineTotal)}</span>
-                      <button type="button" onClick={() => removeItem(item.productId)} className="p-1 text-red-500 hover:bg-red-50 rounded" aria-label="Remove item">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+    const gallery = detailItem.media?.length
+      ? detailItem.media.map((m) => m.url)
+      : detailItem.imageUrl
+        ? [detailItem.imageUrl]
+        : [];
+    const itemTotal = detailItem.unitPrice * detailItem.quantity;
+    const discount = Math.max(0, itemTotal - detailItem.lineTotal);
+    const delivery = 0;
+    const subAmount = Math.max(0, itemTotal + delivery - discount);
+    const vat = 0;
+    const tax = 0;
+
+    return (
+      <div className="space-y-6 w-full">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-heading text-3xl font-bold text-brand-navy">Cart details</h1>
+          <div className="flex items-center gap-2">
+            <DateModeSelector value={dateMode} onChange={setDateMode} />
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/dashboard/products?step=shipping&productId=${detailItem.productId}&qty=${detailItem.quantity}`)
+              }
+              className="px-5 py-2 rounded-lg bg-brand-amber text-brand-navy text-sm font-bold hover:opacity-90"
+            >
+              Order
+            </button>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <WireframeImageGallery images={gallery} alt={detailItem.productName} />
           </div>
 
-          <h2 className="font-heading text-lg font-semibold">Shipping Address &amp; Payment</h2>
-
-          {savedAddresses.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-brand-primary" />
-                Choose a saved address or enter a new one
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {savedAddresses.map((addr, idx) => (
-                  <button
-                    key={`${addr.label}-${idx}`}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAddressMode(String(idx));
-                      setAddressLine(addr.address);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                      selectedAddressMode === String(idx)
-                        ? "bg-brand-primary text-white border-brand-primary"
-                        : "bg-brand-bg text-slate-700 border-slate-300 hover:border-brand-primary"
-                    }`}
-                  >
-                    {addr.label}: {addr.address.length > 26 ? `${addr.address.slice(0, 26)}…` : addr.address}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedAddressMode("NEW");
-                    setAddressLine("");
-                  }}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                    selectedAddressMode === "NEW"
-                      ? "bg-brand-navy text-white border-brand-navy"
-                      : "bg-white text-slate-700 border-slate-300 hover:border-brand-navy"
-                  }`}
-                >
-                  + New Address
-                </button>
+          <div className="lg:col-span-6 space-y-5">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <h2 className="text-lg font-bold text-brand-navy border-b border-slate-100 pb-2">
+                Summary
+              </h2>
+              <div className="grid grid-cols-2 gap-y-2.5 text-sm">
+                <span className="text-slate-500">Product name</span>
+                <span className="font-semibold text-brand-navy text-right">{detailItem.productName}</span>
+                <span className="text-slate-500">Category</span>
+                <span className="font-medium text-right">{detailItem.categoryName}</span>
+                <span className="text-slate-500">Qty</span>
+                <span className="font-medium text-right">{detailItem.quantity}</span>
+                <span className="text-slate-500">Unit</span>
+                <span className="font-medium text-right">{inferUnit(detailItem.productType)}</span>
+                <span className="text-slate-500">Unit price</span>
+                <span className="font-medium text-right">{formatRs(detailItem.unitPrice)}</span>
+                <span className="text-slate-500">Grand amount</span>
+                <span className="font-bold text-brand-navy text-right">{formatRs(detailItem.lineTotal)}</span>
+                <span className="text-slate-500">Cart Date</span>
+                <span className="font-medium text-right">{formatDisplayDate(detailItem.createdAt, dateMode)}</span>
+                <span className="text-slate-500">Courier</span>
+                <span className="font-medium text-right">Robotech-Store</span>
+                <span className="text-slate-500">Status</span>
+                <span className="text-right">
+                  <span className="rt-badge-outline">{detailItem.status || "IN_CART"}</span>
+                </span>
               </div>
             </div>
-          )}
 
-          <div className="grid sm:grid-cols-2 gap-4 text-sm">
-            <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300" placeholder="Full Name" />
-            <input required type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300" placeholder="Email" />
-            <input required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300" placeholder="Phone Number" />
-            <input
-              required
-              value={addressLine}
-              onChange={(e) => {
-                setAddressLine(e.target.value);
-                if (selectedAddressMode !== "NEW") {
-                  const chosen = savedAddresses[Number(selectedAddressMode)];
-                  if (!chosen || chosen.address !== e.target.value) {
-                    setSelectedAddressMode("NEW");
-                  }
-                }
-              }}
-              className="px-3 py-2 rounded-xl border border-slate-300"
-              placeholder="Delivery Address (used on invoice)"
-            />
-          </div>
-
-          <div>
-            <p className="text-sm font-medium mb-2">Select Payment Method</p>
-            <div className="grid sm:grid-cols-4 gap-2">
-              {PAYMENT_METHODS.map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  onClick={() => setPaymentMethod(m.value)}
-                  className={`px-3 py-2 rounded-xl text-xs font-semibold border ${
-                    paymentMethod === m.value
-                      ? "bg-brand-primary text-white border-brand-primary"
-                      : "bg-brand-bg text-slate-700 border-slate-300"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting || cart.items.length === 0}
-            className="px-5 py-2.5 rounded-xl bg-brand-amber text-brand-navy font-semibold text-sm hover:opacity-90 disabled:opacity-50"
-          >
-            {submitting ? "Placing order..." : "Confirm Payment & Place Order"}
-          </button>
-        </form>
-
-        <div className="bg-brand-surface rounded-xl border border-slate-200 p-6 space-y-3 h-fit">
-          <h2 className="font-heading text-lg font-semibold">Calculations</h2>
-          <div className="text-sm space-y-2">
-            <div className="flex justify-between"><span className="text-slate-600">Subtotal</span><span>{formatRs(cart.subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">Delivery charges</span><span>{formatRs(cart.deliveryCharge)}</span></div>
-            <div className="flex justify-between text-brand-amber"><span>Discount</span><span>-{formatRs(cart.discountTotal)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">VAT</span><span>{formatRs(cart.vatAmount)}</span></div>
-            <div className="border-t border-slate-200 pt-2 flex justify-between font-heading font-bold text-lg">
-              <span>Grand amount</span>
-              <span>{formatRs(cart.grandTotal)}</span>
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-sm">
+              <h2 className="text-lg font-bold text-brand-navy border-b border-slate-100 pb-2">
+                Calculations
+              </h2>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Item total</span>
+                <span>{formatRs(itemTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Delivery charges</span>
+                <span>{formatRs(delivery)}</span>
+              </div>
+              <div className="flex justify-between text-amber-700">
+                <span>Discount</span>
+                <span>-{formatRs(discount)}</span>
+              </div>
+              <div className="border-t border-slate-200 pt-2 flex justify-between font-semibold">
+                <span>Sub amount</span>
+                <span>{formatRs(subAmount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">VAT</span>
+                <span>{formatRs(vat)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Tax</span>
+                <span>{formatRs(tax)}</span>
+              </div>
+              <div className="border-t border-slate-900 pt-2 flex justify-between text-base font-bold text-brand-navy">
+                <span>Grand amount</span>
+                <span>{formatRs(detailItem.lineTotal)}</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-3xl font-bold text-brand-navy">All carts</h1>
+        <DateModeSelector value={dateMode} onChange={setDateMode} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center bg-white border border-slate-300 rounded-lg px-3 py-2">
+          <Search className="h-4 w-4 text-slate-400 mr-2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search carts"
+            className="text-sm outline-none bg-transparent w-48"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rt-input"
+        >
+          <option value="all">All Status</option>
+          <option value="IN_CART">IN_CART</option>
+        </select>
+        <input
+          type="date"
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          className="rt-input"
+        />
+      </div>
+
+      <div className="rt-table-wrap">
+        <table className="rt-table min-w-[1050px]">
+          <thead>
+            <tr>
+              <th className="w-14">S.N</th>
+              <th>Items</th>
+              <th>Image</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Unit Price</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Cart Created At</th>
+              <th className="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!loaded ? (
+              <tr>
+                <td colSpan={10} className="py-12 text-center">
+                  <Spinner size="lg" />
+                </td>
+              </tr>
+            ) : filteredItems.length > 0 ? (
+              filteredItems.map((item, idx) => (
+                <tr key={item.id}>
+                  <td className="font-medium text-slate-700">{idx + 1}</td>
+                  <td className="font-semibold text-brand-navy">{item.productName}</td>
+                  <td>
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        className="h-10 w-10 rounded-md object-cover border border-slate-200"
+                      />
+                    ) : (
+                      <span className="h-10 w-10 rounded-md bg-slate-100 border border-slate-200 inline-flex items-center justify-center">
+                        <Package className="h-4 w-4 text-slate-400" />
+                      </span>
+                    )}
+                  </td>
+                  <td>{item.quantity}</td>
+                  <td>{inferUnit(item.productType)}</td>
+                  <td className="whitespace-nowrap">{formatRs(item.unitPrice)}</td>
+                  <td className="font-semibold text-brand-navy whitespace-nowrap">
+                    {formatRs(item.lineTotal)}
+                  </td>
+                  <td>
+                    <span className="rt-badge-outline">{item.status || "IN_CART"}</span>
+                  </td>
+                  <td className="whitespace-nowrap">{formatDisplayDate(item.createdAt, dateMode)}</td>
+                  <td className="text-center whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/dashboard/carts?view=detail&id=${item.id}`)}
+                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        title="View cart details"
+                        aria-label="View cart details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditItem(item);
+                          setEditQty(item.quantity);
+                        }}
+                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        title="Edit quantity"
+                        aria-label="Edit quantity"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                        title="Delete cart item"
+                        aria-label="Delete cart item"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={10} className="py-10 text-center text-sm text-slate-400">
+                  No cart items found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {editItem && (
+        <Modal title={`Edit Quantity: ${editItem.productName}`} onClose={() => setEditItem(null)}>
+          <form onSubmit={handleUpdateQty} className="space-y-4 text-sm">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-600">Quantity</span>
+              <input
+                type="number"
+                min={1}
+                max={999}
+                required
+                value={editQty}
+                onChange={(e) => setEditQty(Number(e.target.value))}
+                className="rt-input w-full"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditItem(null)} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" disabled={busy} className="rt-btn-primary text-xs py-2 min-w-[72px] justify-center disabled:opacity-50">
+                {busy ? <Spinner size="sm" /> : "Save"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          label={deleteTarget.productName}
+          busy={busy}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleDelete}
+        />
+      )}
     </div>
+  );
+}
+
+export default function CartsPage() {
+  return (
+    <Suspense fallback={<CenteredSpinner className="py-16" />}>
+      <CartsContent />
+    </Suspense>
   );
 }

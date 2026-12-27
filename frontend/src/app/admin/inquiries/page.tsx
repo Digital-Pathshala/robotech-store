@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Eye, Headphones } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 const STATUS_MAP = {
   Pending: "PENDING",
@@ -100,11 +101,10 @@ export default function AdminInquiriesPage() {
 
   if (selected) {
     return (
-      <div className="space-y-6 max-w-4xl page-enter">
+      <div className="space-y-6 w-full page-enter">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Service Inquiry Details</h1>
-            <p className="text-sm text-slate-500">Review message, add remarks, and update status.</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -284,8 +284,8 @@ export default function AdminInquiriesPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-sm text-slate-400">
-                  Loading inquiries...
+                <td colSpan={7} className="py-12 text-center">
+                  <Spinner size="lg" />
                 </td>
               </tr>
             ) : filtered.length > 0 ? (

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { WebpImageUploader } from "@/components/WebpImageUploader";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 const METHOD_MAP = {
   Khalti: "KHALTI",
@@ -106,8 +107,8 @@ export default function PaymentQrCmsPage() {
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <Link href="/admin/cms" className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</Link>
-          <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50">
-            {submitting ? "Saving..." : "Save Payment QR"}
+          <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 min-w-[128px] inline-flex items-center justify-center">
+            {submitting ? <Spinner size="sm" /> : "Save Payment QR"}
           </button>
         </div>
       </form>

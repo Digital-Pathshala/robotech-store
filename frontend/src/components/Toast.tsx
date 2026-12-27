@@ -85,8 +85,8 @@ export function Toast({
         {isSuccess ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-brand-navy">{toast.title}</p>
-        <p className="text-xs text-slate-600 mt-0.5">{toast.message}</p>
+        <p className="text-sm font-bold text-black">{toast.title}</p>
+        <p className="text-xs font-bold text-black mt-0.5">{toast.message}</p>
       </div>
       <button
         type="button"

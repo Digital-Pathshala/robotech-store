@@ -29,7 +29,7 @@
   }
   .rt-table thead th {
     background-color: #ffc83d;
-    @apply py-3.5 px-4 font-bold text-[13px] text-slate-900 whitespace-nowrap border-b border-slate-900 border-r border-r-slate-900/70 last:border-r-0;
+    @apply py-4 px-5 font-bold text-sm text-black whitespace-nowrap border-b border-slate-900 border-r border-r-slate-900/70 last:border-r-0;
   }
   .rt-table thead th:first-child {
     border-top-left-radius: 11px;
@@ -41,7 +41,7 @@
     @apply bg-white hover:bg-amber-50/30 transition-colors;
   }
   .rt-table tbody td {
-    @apply py-3.5 px-4 text-[13px] text-slate-800 border-b border-slate-300 border-r border-r-slate-300 last:border-r-0 align-middle;
+    @apply py-4 px-5 text-sm text-black border-b border-slate-300 border-r border-r-slate-300 last:border-r-0 align-middle;
   }
   .rt-table tbody tr:last-child td {
     @apply border-b-0;
@@ -79,4 +79,145 @@
 
 .page-enter {
   animation: pageFadeIn 180ms ease-out;
+}
+
+/* =====================================================================
+   ADMIN & CUSTOMER PANEL HIGH-CONTRAST THEME
+   Scoped strictly to .panel-theme (DashboardShell) so public site is untouched
+   ===================================================================== */
+.panel-theme,
+.panel-theme * {
+  font-family: "Satoshi", system-ui, -apple-system, sans-serif !important;
+  color: #000000 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+
+.panel-theme svg {
+  color: #000000 !important;
+  stroke: #000000;
+}
+
+.panel-theme ::placeholder {
+  color: #000000 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+
+.panel-theme input,
+.panel-theme select,
+.panel-theme textarea,
+.panel-theme option {
+  color: #000000 !important;
+  font-weight: 700 !important;
+}
+
+/* Primary action buttons -> Yellow #FFC83D with black bold text */
+.panel-theme .rt-btn-primary,
+.panel-theme button.bg-brand-primary,
+.panel-theme a.bg-brand-primary,
+.panel-theme button.bg-brand-navy,
+.panel-theme a.bg-brand-navy,
+.panel-theme button.bg-brand-amber,
+.panel-theme a.bg-brand-amber,
+.panel-theme button.bg-blue-600,
+.panel-theme a.bg-blue-600,
+.panel-theme button.bg-emerald-600,
+.panel-theme button.bg-slate-800,
+.panel-theme button.bg-slate-900 {
+  background-color: #ffc83d !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+.panel-theme .rt-btn-primary:hover,
+.panel-theme button.bg-brand-primary:hover,
+.panel-theme a.bg-brand-primary:hover,
+.panel-theme button.bg-brand-navy:hover,
+.panel-theme a.bg-brand-navy:hover,
+.panel-theme button.bg-brand-amber:hover,
+.panel-theme a.bg-brand-amber:hover,
+.panel-theme button.bg-blue-600:hover,
+.panel-theme a.bg-blue-600:hover,
+.panel-theme button.bg-emerald-600:hover {
+  background-color: #f5b91a !important;
+  color: #000000 !important;
+}
+
+/* Secondary & Cancel buttons -> White with black border */
+.panel-theme button.border,
+.panel-theme button.border-slate-200,
+.panel-theme button.border-slate-300 {
+  background-color: #ffffff;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+.panel-theme button.border:hover,
+.panel-theme button.border-slate-200:hover,
+.panel-theme button.border-slate-300:hover {
+  background-color: #f1f5f9 !important;
+  color: #000000 !important;
+}
+
+/* Delete & danger buttons -> Light red #FECACA with black bold text */
+.panel-theme button.bg-red-50,
+.panel-theme button.bg-red-100,
+.panel-theme button.bg-red-600,
+.panel-theme button.bg-red-700,
+.panel-theme button.text-red-500,
+.panel-theme button.text-red-600,
+.panel-theme button.text-red-700,
+.panel-theme button[title*="Delete" i],
+.panel-theme button[aria-label*="Delete" i],
+.panel-theme button[title*="Remove" i],
+.panel-theme button[aria-label*="Remove" i] {
+  background-color: #fecaca !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+.panel-theme button.bg-red-50:hover,
+.panel-theme button.bg-red-100:hover,
+.panel-theme button.bg-red-600:hover,
+.panel-theme button.bg-red-700:hover,
+.panel-theme button[title*="Delete" i]:hover,
+.panel-theme button[aria-label*="Delete" i]:hover {
+  background-color: #fca5a5 !important;
+  color: #000000 !important;
+}
+
+/* Disabled buttons -> Light grey #E5E7EB, black bold text, not-allowed */
+.panel-theme button:disabled,
+.panel-theme button[disabled] {
+  background-color: #e5e7eb !important;
+  color: #000000 !important;
+  border-color: #9ca3af !important;
+  cursor: not-allowed !important;
+  opacity: 1 !important;
+}
+
+/* Status badges -> Light semantic backgrounds with black bold text */
+.panel-theme .rt-badge-solid {
+  background-color: #dcfce7 !important;
+  color: #000000 !important;
+  border: 1px solid #166534 !important;
+  font-weight: 700 !important;
+}
+
+.panel-theme .rt-badge-outline {
+  background-color: #fef9c3 !important;
+  color: #000000 !important;
+  border: 1px solid #854d0e !important;
+  font-weight: 700 !important;
+}
+
+/* Focus rings stay clear and readable */
+.panel-theme button:focus-visible,
+.panel-theme a:focus-visible,
+.panel-theme input:focus-visible,
+.panel-theme select:focus-visible,
+.panel-theme textarea:focus-visible {
+  outline: 2px solid #000000 !important;
+  outline-offset: 1px;
 }

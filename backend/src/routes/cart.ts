@@ -46,7 +46,7 @@ export class CartController {
               include: {
                 category: true,
                 bulkPrices: true,
-                media: { orderBy: { sortOrder: "asc" }, take: 1 },
+                media: { orderBy: { sortOrder: "asc" } },
               },
             },
           },
@@ -93,6 +93,7 @@ export class CartController {
         productType: item.product.type,
         categoryName: item.product.category.name,
         imageUrl: item.product.media[0]?.url ?? null,
+        media: item.product.media.map((m) => ({ id: m.id, url: m.url, altText: m.altText, isPrimary: m.isPrimary })),
         quantity: item.quantity,
         unitPrice: totals.items[idx].effectiveUnitPrice,
         discountPercent: totals.items[idx].discountPercent,

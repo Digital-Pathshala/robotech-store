@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Package, Plus, Search, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { WebpImageUploader } from "@/components/WebpImageUploader";
 import { useToast } from "@/components/Toast";
 import { formatRs } from "@/lib/catalog-data";
+import { DateModeSelector } from "@/components/DateModeSelector";
+import { matchesDateFilter, type DateMode } from "@/lib/date-utils";
+import { ConfirmDeleteModal } from "@/components/Modal";
+import { Spinner } from "@/components/Spinner";
 
 interface ApiCategory {
   id: string;
@@ -18,12 +23,15 @@ interface ApiProduct {
   price: string | number;
   stockQuantity: number;
   isActive: boolean;
+  createdAt?: string;
   category: { id: string; name: string };
+  media?: { url: string; isPrimary?: boolean }[];
 }
 
 interface BundleRow {
   componentProductId: string;
   name: string;
+  imageUrl?: string;
   quantity: number;
   unitPrice: number;
 }
@@ -34,11 +42,22 @@ export default function AdminKitsPage() {
   const [kits, setKits] = useState<ApiProduct[]>([]);
   const [components, setComponents] = useState<ApiProduct[]>([]);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [dateFilter, setDateFilter] = useState("");
+  const [dateMode, setDateMode] = useState<DateMode>("NP");
+  const [deleteTarget, setDeleteTarget] = useState<ApiProduct | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const [composition, setComposition] = useState<"bundle" | "standalone">("bundle");
   const [name, setName] = useState("");
-  const [type, setType] = useState<"PROJECT" | "KIT">("PROJECT");
+  const [type, setType] = useState<"PROJECT" | "KIT">("KIT");
   const [categoryId, setCategoryId] = useState("");
   const [shortDescription, setShortDescription] = useState("");
+  const [fullDescription, setFullDescription] = useState("");
+  const [skillLevel, setSkillLevel] = useState("Beginner");
   const [kitOverride, setKitOverride] = useState("");
   const [bundleItems, setBundleItems] = useState<BundleRow[]>([]);
   const [uploadedUrls, setUploadedUrls] = useState<string[]>([]);
@@ -49,6 +68,7 @@ export default function AdminKitsPage() {
   const [error, setError] = useState("");
 
   const loadData = () => {
+    setLoading(true);
     apiFetch<{ products: ApiProduct[] }>("/catalog/products?includeInactive=true")
       .then((res) => {
         setKits(res.products.filter((p) => p.type === "KIT" || p.type === "PROJECT"));
@@ -56,7 +76,8 @@ export default function AdminKitsPage() {
         setComponents(comps);
         if (comps.length && !pickerId) setPickerId(comps[0].id);
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
     apiFetch<{ categories: ApiCategory[] }>("/catalog/categories")
       .then((res) => {
         setCategories(res.categories);
@@ -70,11 +91,23 @@ export default function AdminKitsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const filteredKits = useMemo(() => {
+    return kits.filter((k) => {
+      const q = search.trim().toLowerCase();
+      const matchSearch = !q || k.name.toLowerCase().includes(q) || k.category.name.toLowerCase().includes(q);
+      const matchStatus =
+        statusFilter === "ALL" || (statusFilter === "ACTIVE" ? k.isActive : !k.isActive);
+      const matchDate = matchesDateFilter(k.createdAt, dateFilter);
+      return matchSearch && matchStatus && matchDate;
+    });
+  }, [kits, search, statusFilter, dateFilter]);
+
   const itemsTotal = bundleItems.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
 
   const addBundleComponent = () => {
     const comp = components.find((c) => c.id === pickerId);
     if (!comp) return;
+    const img = comp.media?.find((m) => m.isPrimary)?.url || comp.media?.[0]?.url;
     setBundleItems((prev) => {
       const existing = prev.find((b) => b.componentProductId === comp.id);
       if (existing) {
@@ -87,6 +120,7 @@ export default function AdminKitsPage() {
         {
           componentProductId: comp.id,
           name: comp.name,
+          imageUrl: img,
           quantity: 1,
           unitPrice: Number(comp.price),
         },
@@ -97,13 +131,10 @@ export default function AdminKitsPage() {
   const handleSave = async (e: React.FormEvent, publishStatus: boolean) => {
     e.preventDefault();
     if (!categoryId) {
-      showToast({
-        type: "error",
-        title: "Category Required",
-        message: "Please create or select a category before saving a kit or project.",
-      });
+      showToast({ type: "error", title: "Category Required", message: "Please select a category." });
       return;
     }
+    setBusy(true);
     const slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     try {
       await apiFetch("/catalog/products", {
@@ -114,9 +145,11 @@ export default function AdminKitsPage() {
           slug: `${slug}-${Date.now().toString().slice(-4)}`,
           type,
           shortDescription: shortDescription || undefined,
+          description: fullDescription || shortDescription || undefined,
           price: kitOverride !== "" ? Number(kitOverride) : itemsTotal,
           discountPercent: 0,
           stockQuantity: 10,
+          specs: { Level: skillLevel },
           isBestseller,
           isNew,
           isActive: publishStatus,
@@ -137,6 +170,7 @@ export default function AdminKitsPage() {
       });
       setName("");
       setShortDescription("");
+      setFullDescription("");
       setKitOverride("");
       setBundleItems([]);
       setUploadedUrls([]);
@@ -144,96 +178,122 @@ export default function AdminKitsPage() {
       setMode("list");
     } catch (err) {
       showToast({ type: "error", title: "Save Failed", message: (err as Error).message });
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setBusy(true);
     try {
-      await apiFetch(`/catalog/products/${id}`, { method: "DELETE" });
-      showToast({ type: "success", title: "Deleted", message: "Kit/Project removed successfully." });
+      await apiFetch(`/catalog/products/${deleteTarget.id}`, { method: "DELETE" });
+      showToast({ type: "success", title: "Deleted", message: `"${deleteTarget.name}" removed.` });
+      setDeleteTarget(null);
       loadData();
     } catch (err) {
       showToast({ type: "error", title: "Delete Failed", message: (err as Error).message });
+    } finally {
+      setBusy(false);
     }
   };
 
   if (mode === "add") {
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 w-full">
         <div className="flex items-center justify-between">
-          <h1 className="font-heading text-2xl font-bold text-brand-navy">Add Kit / Project</h1>
-          <button type="button" onClick={() => setMode("list")} className="px-4 py-1.5 rounded-xl border border-slate-200 bg-brand-surface text-xs font-semibold">
+          <h1 className="text-3xl font-bold">Add Kit / Project</h1>
+          <button type="button" onClick={() => setMode("list")} className="px-4 py-2 rounded-lg border border-black bg-white text-xs">
             Back to list
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSave(e, isActive)} className="bg-brand-surface rounded-xl border border-slate-200 shadow-sm p-6 space-y-6 max-w-3xl">
+        <form onSubmit={(e) => void handleSave(e, isActive)} className="space-y-6 w-full">
           <div className="space-y-3">
-            <h2 className="font-heading text-sm font-semibold text-brand-primary border-b border-slate-100 pb-2">
-              Basic Info
-            </h2>
+            <h2 className="text-base border-b border-slate-200 pb-2">Basic Info</h2>
             <div className="grid sm:grid-cols-3 gap-3 text-sm">
-              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Kit or project name" className="px-3 py-2 rounded-xl bg-brand-bg border border-slate-200 outline-none focus:border-brand-primary" />
-              <select value={type} onChange={(e) => setType(e.target.value as "PROJECT" | "KIT")} className="px-3 py-2 rounded-xl bg-brand-bg border border-slate-200">
-                <option value="PROJECT">Project</option>
+              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Kit or project name" className="rt-input w-full" />
+              <select value={type} onChange={(e) => setType(e.target.value as "PROJECT" | "KIT")} className="rt-input w-full">
                 <option value="KIT">Kit</option>
+                <option value="PROJECT">Project</option>
               </select>
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="px-3 py-2 rounded-xl bg-brand-bg border border-slate-200">
+              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="rt-input w-full">
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
-            <input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} placeholder="Short description" className="w-full px-3 py-2 rounded-xl bg-brand-bg border border-slate-200 text-sm" />
+            <input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} placeholder="Short description" className="rt-input w-full" />
+            <textarea value={fullDescription} onChange={(e) => setFullDescription(e.target.value)} placeholder="Full description" rows={3} className="rt-input w-full" />
+            <div className="max-w-xs">
+              <label className="text-xs block mb-1">Skill level</label>
+              <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className="rt-input w-full">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-heading text-sm font-semibold text-brand-primary border-b border-slate-100 pb-2">
-              Composition
-            </h2>
-            <div className="flex gap-6 text-xs font-medium text-slate-700">
+            <h2 className="text-base border-b border-slate-200 pb-2">Composition</h2>
+            <div className="flex gap-6 text-sm">
               <label className="flex items-center gap-2">
-                <input type="radio" checked={composition === "bundle"} onChange={() => setComposition("bundle")} className="accent-brand-primary" />
+                <input type="radio" checked={composition === "bundle"} onChange={() => setComposition("bundle")} />
                 Bundle of products
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" checked={composition === "standalone"} onChange={() => setComposition("standalone")} className="accent-brand-primary" />
+                <input type="radio" checked={composition === "standalone"} onChange={() => setComposition("standalone")} />
                 Standalone product
               </label>
             </div>
 
             {composition === "bundle" && (
               <>
-                <div className="flex gap-2 text-sm">
-                  <select value={pickerId} onChange={(e) => setPickerId(e.target.value)} className="flex-1 px-3 py-2 rounded-xl bg-brand-bg border border-slate-200">
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <select value={pickerId} onChange={(e) => setPickerId(e.target.value)} className="rt-input flex-1 min-w-[200px]">
                     {components.map((c) => (
                       <option key={c.id} value={c.id}>{c.name} ({formatRs(Number(c.price))})</option>
                     ))}
                   </select>
-                  <button type="button" onClick={addBundleComponent} className="px-3 py-2 rounded-xl border border-brand-primary text-brand-primary text-xs font-semibold hover:bg-blue-50">
-                    + Add component
+                  <button type="button" onClick={addBundleComponent} className="rt-btn-primary text-xs py-2">
+                    <Plus className="h-3.5 w-3.5" /> Add component
                   </button>
                 </div>
 
                 {bundleItems.length > 0 && (
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <div className="rt-table-wrap">
+                    <table className="rt-table">
+                      <thead>
                         <tr>
-                          <th className="py-2 px-3">Product</th>
-                          <th className="py-2 px-3">Qty</th>
-                          <th className="py-2 px-3">Unit price</th>
-                          <th className="py-2 px-3"></th>
+                          <th>Image</th>
+                          <th>Product</th>
+                          <th>Qty</th>
+                          <th>Unit price</th>
+                          <th className="text-center">Remove</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody>
                         {bundleItems.map((b) => (
                           <tr key={b.componentProductId}>
-                            <td className="py-2 px-3 font-medium">{b.name}</td>
-                            <td className="py-2 px-3">{b.quantity}</td>
-                            <td className="py-2 px-3">{formatRs(b.unitPrice)}</td>
-                            <td className="py-2 px-3 text-right">
-                              <button type="button" onClick={() => setBundleItems((prev) => prev.filter((x) => x.componentProductId !== b.componentProductId))} className="text-red-600 hover:underline">
+                            <td>
+                              {b.imageUrl ? (
+                                <img src={b.imageUrl} alt={b.name} className="h-10 w-10 rounded object-cover border border-slate-200" />
+                              ) : (
+                                <span className="h-10 w-10 rounded bg-slate-100 border border-slate-200 inline-flex items-center justify-center">
+                                  <Package className="h-4 w-4" />
+                                </span>
+                              )}
+                            </td>
+                            <td>{b.name}</td>
+                            <td>{b.quantity}</td>
+                            <td>{formatRs(b.unitPrice)}</td>
+                            <td className="text-center">
+                              <button
+                                type="button"
+                                onClick={() => setBundleItems((prev) => prev.filter((x) => x.componentProductId !== b.componentProductId))}
+                                className="px-3 py-1 rounded border border-black bg-red-100 text-xs"
+                              >
                                 Remove
                               </button>
                             </td>
@@ -246,14 +306,14 @@ export default function AdminKitsPage() {
 
                 <div className="grid sm:grid-cols-2 gap-3 text-sm pt-2">
                   <div>
-                    <label className="text-xs font-medium text-slate-600 block mb-1">Items total</label>
-                    <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 font-semibold text-brand-navy">
+                    <label className="text-xs block mb-1">Bundle total</label>
+                    <div className="px-3 py-2 rounded-lg bg-amber-50 border border-black">
                       {formatRs(itemsTotal)}
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-600 block mb-1">Kit price (override)</label>
-                    <input type="number" min={0} placeholder="Leave blank for items total" value={kitOverride} onChange={(e) => setKitOverride(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-brand-bg border border-slate-200" />
+                    <label className="text-xs block mb-1">Kit price (override)</label>
+                    <input type="number" min={0} placeholder="Leave blank for bundle total" value={kitOverride} onChange={(e) => setKitOverride(e.target.value)} className="rt-input w-full" />
                   </div>
                 </div>
               </>
@@ -261,27 +321,24 @@ export default function AdminKitsPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-heading text-sm font-semibold text-brand-primary border-b border-slate-100 pb-2">
-              Media (.webp only)
-            </h2>
-            <WebpImageUploader
-              folder="products"
-              value={uploadedUrls}
-              onChange={setUploadedUrls}
-              maxFiles={5}
-            />
+            <h2 className="text-base border-b border-slate-200 pb-2">Media</h2>
+            <WebpImageUploader folder="products" value={uploadedUrls} onChange={setUploadedUrls} maxFiles={5} />
           </div>
 
-          <div className="flex gap-5 text-xs text-slate-700">
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isBestseller} onChange={(e) => setIsBestseller(e.target.checked)} className="accent-brand-primary" /> Bestseller</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} className="accent-brand-primary" /> New</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-brand-primary" /> Active</label>
+          <div className="flex gap-5 text-sm">
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isBestseller} onChange={(e) => setIsBestseller(e.target.checked)} /> Bestseller</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} /> New</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <button type="button" onClick={() => setMode("list")} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</button>
-            <button type="button" onClick={(e) => void handleSave(e, false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Save as draft</button>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700">Publish</button>
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+            <button type="button" onClick={() => setMode("list")} className="px-4 py-2 rounded-lg border border-black bg-white text-xs">Cancel</button>
+            <button type="button" disabled={busy} onClick={(e) => void handleSave(e, false)} className="px-4 py-2 rounded-lg border border-black bg-white text-xs min-w-[100px] inline-flex items-center justify-center">
+              {busy ? <Spinner size="sm" /> : "Save as draft"}
+            </button>
+            <button type="submit" disabled={busy} className="rt-btn-primary text-xs py-2 min-w-[90px] justify-center">
+              {busy ? <Spinner size="sm" /> : "Publish"}
+            </button>
           </div>
         </form>
       </div>
@@ -289,59 +346,94 @@ export default function AdminKitsPage() {
   }
 
   return (
-    <div className="space-y-5 page-enter">
+    <div className="space-y-5 w-full page-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-brand-navy tracking-tight">Kits &amp; Projects</h1>
-        <button type="button" onClick={() => setMode("add")} className="rt-btn-primary">
-          + Add Kit / Project
-        </button>
+        <h1 className="text-3xl font-bold tracking-tight">Kits &amp; Projects</h1>
+        <div className="flex items-center gap-2">
+          <DateModeSelector value={dateMode} onChange={setDateMode} />
+          <button type="button" onClick={() => setMode("add")} className="rt-btn-primary">
+            <Plus className="h-4 w-4" /> Add
+          </button>
+        </div>
       </div>
 
-      {error && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">{error}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center bg-white border border-slate-300 rounded-lg px-3 py-2">
+          <Search className="h-4 w-4 mr-2" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search kits" className="text-sm outline-none bg-transparent w-48" />
+        </div>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rt-input">
+          <option value="ALL">All Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="DRAFT">Draft</option>
+        </select>
+        <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="rt-input" />
+      </div>
+
+      {error && <p className="text-sm bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">{error}</p>}
 
       <div className="rt-table-wrap">
-        <table className="rt-table">
+        <table className="rt-table min-w-[900px]">
           <thead>
             <tr>
-              <th className="w-16">S.N</th>
-              <th>Kit / Project</th>
+              <th className="w-14">S.N</th>
+              <th>Name</th>
+              <th>Image</th>
               <th>Category</th>
+              <th>Type</th>
               <th>Price</th>
               <th>Stock</th>
               <th>Status</th>
-              <th className="w-24 text-center">Actions</th>
+              <th className="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {kits.length > 0 ? (
-              kits.map((k, idx) => (
-                <tr key={k.id}>
-                  <td className="font-medium text-slate-700">{idx + 1}</td>
-                  <td>
-                    <p className="font-semibold text-brand-navy">{k.name}</p>
-                    <p className="text-xs text-slate-500">{k.type}</p>
-                  </td>
-                  <td className="text-slate-700">{k.category.name}</td>
-                  <td className="font-semibold text-brand-navy">{formatRs(Number(k.price))}</td>
-                  <td>{k.stockQuantity}</td>
-                  <td>
-                    <span className={k.isActive ? "rt-badge-solid" : "rt-badge-outline"}>
-                      {k.isActive ? "Active" : "Draft"}
-                    </span>
-                  </td>
-                  <td className="text-center text-xs">
-                    <button type="button" onClick={() => void handleDelete(k.id)} className="text-red-600 font-semibold hover:underline">
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))
+            {loading ? (
+              <tr><td colSpan={9} className="py-12 text-center"><Spinner size="lg" /></td></tr>
+            ) : filteredKits.length > 0 ? (
+              filteredKits.map((k, idx) => {
+                const img = k.media?.find((m) => m.isPrimary)?.url || k.media?.[0]?.url;
+                return (
+                  <tr key={k.id}>
+                    <td>{idx + 1}</td>
+                    <td>{k.name}</td>
+                    <td>
+                      {img ? (
+                        <img src={img} alt={k.name} className="h-10 w-10 rounded object-cover border border-slate-200" />
+                      ) : "-"}
+                    </td>
+                    <td>{k.category.name}</td>
+                    <td>{k.type}</td>
+                    <td className="whitespace-nowrap">{formatRs(Number(k.price))}</td>
+                    <td>{k.stockQuantity}</td>
+                    <td>
+                      <span className={k.isActive ? "rt-badge-solid" : "rt-badge-outline"}>
+                        {k.isActive ? "Active" : "Draft"}
+                      </span>
+                    </td>
+                    <td className="text-center">
+                      <button type="button" onClick={() => setDeleteTarget(k)} className="p-1.5 rounded border border-black bg-red-100" aria-label={`Delete ${k.name}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
-              <tr><td colSpan={7} className="py-10 text-center text-sm text-slate-400">No kits or projects yet.</td></tr>
+              <tr><td colSpan={9} className="py-10 text-center text-sm">No kits or projects yet.</td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          label={deleteTarget.name}
+          busy={busy}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => void handleConfirmDelete()}
+        />
+      )}
     </div>
   );
 }

@@ -134,7 +134,9 @@ export class OrderController {
               select: {
                 id: true,
                 type: true,
+                sku: true,
                 category: { select: { name: true } },
+                media: { orderBy: { sortOrder: "asc" } },
               },
             },
           },
@@ -211,7 +213,9 @@ export class OrderController {
               select: {
                 id: true,
                 type: true,
+                sku: true,
                 category: { select: { name: true } },
+                media: { orderBy: { sortOrder: "asc" } },
               },
             },
           },
@@ -260,7 +264,9 @@ export class OrderController {
               select: {
                 id: true,
                 type: true,
+                sku: true,
                 category: { select: { name: true } },
+                media: { orderBy: { sortOrder: "asc" } },
               },
             },
           },
@@ -283,6 +289,13 @@ export class OrderController {
     const isAdmin = req.user!.role === "ADMIN";
     if (!isAdmin && existing.userId !== req.user!.sub) {
       res.status(403).json({ error: "You can only delete your own orders." });
+      return;
+    }
+
+    if (!isAdmin && !this.isWithinEditWindow(existing.createdAt)) {
+      res.status(403).json({
+        error: "Orders can only be deleted within 1 hour of placing the order.",
+      });
       return;
     }
 

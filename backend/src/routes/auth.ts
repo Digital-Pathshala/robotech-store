@@ -255,8 +255,18 @@ export class AuthController {
         phone: true,
         address: true,
         school: true,
+        avatarUrl: true,
         discoverySource: true,
         createdAt: true,
+        cart: {
+          select: {
+            _count: { select: { items: true } },
+          },
+        },
+        orders: {
+          where: { status: { not: "CANCELLED" } },
+          select: { grandTotal: true },
+        },
         _count: {
           select: {
             orders: true,
@@ -271,9 +281,25 @@ export class AuthController {
       res.status(404).json({ error: "User not found" });
       return;
     }
+
+    const totalCarts = user.cart?._count.items ?? 0;
+    const totalPayments = user.orders.reduce((sum, o) => sum + Number(o.grandTotal), 0);
+
     res.json({
       user: {
-        ...user,
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        phone: user.phone,
+        address: user.address,
+        school: user.school,
+        avatarUrl: user.avatarUrl,
+        discoverySource: user.discoverySource,
+        createdAt: user.createdAt,
+        _count: user._count,
+        totalCarts,
+        totalPayments,
         savedAddresses: addressService.parseSavedAddresses(user.address),
       },
     });

@@ -2,22 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, getAuthToken } from "@/lib/api-client";
-import { clearSession, getSessionUser, saveSession, type SessionUser } from "@/lib/auth-client";
+import { getSessionUser } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api-client";
+import { Spinner } from "@/components/Spinner";
 
-const AUTH_CACHE_TTL_MS = 60_000;
-let lastVerifiedToken = "";
-let lastVerifiedAt = 0;
-
-function isValidRole(role: unknown): role is "ADMIN" | "CUSTOMER" {
-  return role === "ADMIN" || role === "CUSTOMER";
-}
+type Role = "ADMIN" | "CUSTOMER";
 
 export function RequireRole({
   allowedRole,
   children,
 }: {
-  allowedRole: "ADMIN" | "CUSTOMER";
+  allowedRole: Role;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -25,64 +20,35 @@ export function RequireRole({
 
   useEffect(() => {
     let active = true;
+    const token = typeof window !== "undefined" ? localStorage.getItem("robotech_token") : null;
+    const cachedUser = getSessionUser();
 
-    const redirectToLogin = () => {
-      if (!active) return;
-      lastVerifiedToken = "";
-      lastVerifiedAt = 0;
-      clearSession();
+    if (!token || !cachedUser) {
       setStatus("redirecting");
       router.replace("/login");
-    };
+      return;
+    }
 
-    const verify = async () => {
-      const token = getAuthToken();
-      const localUser = getSessionUser();
+    if (cachedUser.role !== allowedRole) {
+      setStatus("redirecting");
+      router.replace(cachedUser.role === "ADMIN" ? "/admin" : "/dashboard");
+      return;
+    }
 
-      if (!token || !localUser || !isValidRole(localUser.role)) {
-        redirectToLogin();
-        return;
-      }
+    setStatus("allowed");
 
-      if (localUser.role !== allowedRole) {
+    apiFetch<{ user: { role: Role } }>("/auth/me")
+      .then((res) => {
         if (!active) return;
-        setStatus("redirecting");
-        router.replace(localUser.role === "ADMIN" ? "/admin" : "/dashboard");
-        return;
-      }
-
-      // Render immediately for crisp localhost/SPA navigation
-      if (active) setStatus("allowed");
-
-      // Skip redundant network hit if verified within the last 60s
-      if (token === lastVerifiedToken && Date.now() - lastVerifiedAt < AUTH_CACHE_TTL_MS) {
-        return;
-      }
-
-      try {
-        const res = await apiFetch<{ user: SessionUser }>("/auth/me");
-        if (!active) return;
-
-        if (!res.user || !isValidRole(res.user.role)) {
-          redirectToLogin();
-          return;
-        }
-
-        lastVerifiedToken = token;
-        lastVerifiedAt = Date.now();
-        saveSession(token, res.user);
-
         if (res.user.role !== allowedRole) {
           setStatus("redirecting");
           router.replace(res.user.role === "ADMIN" ? "/admin" : "/dashboard");
         }
-      } catch {
-        // Still fail-closed: any auth/server failure clears session and redirects to /login
-        redirectToLogin();
-      }
-    };
+      })
+      .catch(() => {
+        // Keep current session on transient network errors
+      });
 
-    void verify();
     return () => {
       active = false;
     };
@@ -91,9 +57,7 @@ export function RequireRole({
   if (status !== "allowed") {
     return (
       <div className="min-h-screen bg-brand-bg flex items-center justify-center p-6">
-        <div className="bg-brand-surface border border-slate-200 rounded-xl px-6 py-4 text-sm font-medium text-slate-600 shadow-sm">
-          {status === "redirecting" ? "Redirecting..." : "Loading workspace..."}
-        </div>
+        <Spinner size="lg" />
       </div>
     );
   }

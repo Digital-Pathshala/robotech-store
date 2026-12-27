@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 export default function BasicContentCmsPage() {
   const router = useRouter();
@@ -47,9 +48,9 @@ export default function BasicContentCmsPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl page-enter">
-      <h1 className="text-2xl font-bold text-brand-navy">Basic Content</h1>
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4 text-sm">
+    <div className="space-y-5 w-full page-enter">
+      <h1 className="text-2xl font-bold text-black">Basic Content</h1>
+      <div className="space-y-4 text-sm">
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">Hero Title</label>
           <input value={heroTitle} onChange={(e) => setHeroTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-brand-bg border border-slate-200 outline-none focus:border-brand-primary" />
@@ -62,9 +63,9 @@ export default function BasicContentCmsPage() {
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
+          className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 min-w-[116px] inline-flex items-center justify-center"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? <Spinner size="sm" /> : "Save Changes"}
         </button>
       </div>
     </div>

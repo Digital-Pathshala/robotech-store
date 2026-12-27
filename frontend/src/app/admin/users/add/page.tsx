@@ -7,6 +7,7 @@ import { Check, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { WebpImageUploader } from "@/components/WebpImageUploader";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 interface FieldErrors {
   fullName?: string;
@@ -152,10 +153,10 @@ export default function AddCustomerPage() {
   return (
     <div className="space-y-5 page-enter">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-navy">Add Customer</h1>
+        <h1 className="text-2xl font-bold text-black">Add Customer</h1>
         <Link
           href="/admin/users"
-          className="px-4 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-brand-navy hover:bg-slate-50"
+          className="px-4 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-black hover:bg-slate-50"
         >
           Back to list
         </Link>
@@ -164,7 +165,7 @@ export default function AddCustomerPage() {
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6 max-w-3xl"
+        className="space-y-6 w-full"
       >
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-brand-primary border-b border-slate-100 pb-2">
@@ -319,9 +320,9 @@ export default function AddCustomerPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 min-w-[116px] inline-flex items-center justify-center"
           >
-            {submitting ? "Adding..." : "Add Customer"}
+            {submitting ? <Spinner size="sm" /> : "Add Customer"}
           </button>
         </div>
       </form>

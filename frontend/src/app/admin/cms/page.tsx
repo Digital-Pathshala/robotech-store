@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Eye, ImageOff, Pencil, Trash2, Upload, X } from "lucide-react";
 import { apiFetch, uploadWebpFile } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 interface ContactItem {
   id: string;
@@ -273,9 +274,6 @@ export default function AdminCmsOverviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-brand-navy tracking-tight">Content Management</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Manage contact details, social icons, payment QRs, and support policies.
-          </p>
         </div>
         <Link
           href="/admin/trash"
@@ -307,7 +305,7 @@ export default function AdminCmsOverviewPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="py-8 text-center text-sm text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={6} className="py-10 text-center"><Spinner size="lg" /></td></tr>
               ) : data.contacts.length > 0 ? data.contacts.map((c, idx) => (
                 <tr key={c.id}>
                   <td className="font-medium">{idx + 1}</td>
@@ -357,7 +355,7 @@ export default function AdminCmsOverviewPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="py-8 text-center text-sm text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={6} className="py-10 text-center"><Spinner size="lg" /></td></tr>
               ) : data.socialIcons.length > 0 ? data.socialIcons.map((s, idx) => (
                 <tr key={s.id}>
                   <td className="font-medium">{idx + 1}</td>
@@ -408,7 +406,7 @@ export default function AdminCmsOverviewPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="py-8 text-center text-sm text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center"><Spinner size="lg" /></td></tr>
               ) : data.paymentQrs.length > 0 ? data.paymentQrs.map((q, idx) => (
                 <tr key={q.id}>
                   <td className="font-medium">{idx + 1}</td>
@@ -461,7 +459,7 @@ export default function AdminCmsOverviewPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="py-8 text-center text-sm text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center"><Spinner size="lg" /></td></tr>
               ) : data.policies.length > 0 ? data.policies.map((p, idx) => (
                 <tr key={p.id}>
                   <td className="font-medium">{idx + 1}</td>
@@ -547,7 +545,7 @@ export default function AdminCmsOverviewPage() {
                       <ImageThumb src={String(draft.iconUrl ?? "")} alt="Social Icon Preview" />
                       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50">
                         <Upload className="h-3.5 w-3.5" />
-                        {uploading ? "Uploading..." : "Upload .webp Icon"}
+                        {uploading ? <Spinner size="sm" /> : "Upload .webp Icon"}
                         <input
                           type="file"
                           accept=".webp,image/webp"
@@ -575,7 +573,7 @@ export default function AdminCmsOverviewPage() {
                       <div className="space-y-1">
                         <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50">
                           <Upload className="h-3.5 w-3.5" />
-                          {uploading ? "Uploading..." : "Upload New QR (.webp)"}
+                          {uploading ? <Spinner size="sm" /> : "Upload New QR (.webp)"}
                           <input
                             type="file"
                             accept=".webp,image/webp"
@@ -606,8 +604,8 @@ export default function AdminCmsOverviewPage() {
                 )}
                 <div className="flex justify-end gap-2 pt-2">
                   <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold">Cancel</button>
-                  <button type="submit" disabled={saving || uploading} className="px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50">
-                    {saving ? "Saving..." : "Save Changes"}
+                  <button type="submit" disabled={saving || uploading} className="px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 min-w-[116px] inline-flex items-center justify-center">
+                    {saving ? <Spinner size="sm" /> : "Save Changes"}
                   </button>
                 </div>
               </form>

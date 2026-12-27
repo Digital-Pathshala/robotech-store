@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RotateCcw, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
+import { Spinner } from "@/components/Spinner";
 
 interface TrashRow {
   id: string;
@@ -77,9 +78,6 @@ export default function AdminTrashPage() {
     <div className="space-y-5 page-enter">
       <div>
         <h1 className="text-3xl font-bold text-brand-navy tracking-tight">Trash</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Items removed from the admin panel are kept here for 30 days. You can recover them anytime within 30 days, or use <strong>Delete</strong> to remove them permanently.
-        </p>
       </div>
 
       <div className="rt-table-wrap">
@@ -96,7 +94,7 @@ export default function AdminTrashPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-400">Loading trash...</td></tr>
+              <tr><td colSpan={6} className="py-12 text-center"><Spinner size="lg" /></td></tr>
             ) : items.length > 0 ? (
               items.map((item, idx) => (
                 <tr key={item.id}>
@@ -171,8 +169,8 @@ export default function AdminTrashPage() {
               <button type="button" onClick={() => setConfirmDeleteItem(null)} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
                 Cancel
               </button>
-              <button type="button" disabled={busy} onClick={() => void handlePermanentDelete()} className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50">
-                {busy ? "Deleting..." : "Delete"}
+              <button type="button" disabled={busy} onClick={() => void handlePermanentDelete()} className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50 min-w-[76px] inline-flex items-center justify-center">
+                {busy ? <Spinner size="sm" /> : "Delete"}
               </button>
             </div>
           </div>

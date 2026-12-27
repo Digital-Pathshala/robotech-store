@@ -46,14 +46,36 @@ export class UserController {
         phone: true,
         address: true,
         school: true,
+        avatarUrl: true,
         createdAt: true,
+        cart: {
+          select: { _count: { select: { items: true } } },
+        },
+        orders: {
+          where: { status: { not: "CANCELLED" } },
+          select: { grandTotal: true },
+        },
         _count: {
           select: { orders: true, inquiries: true },
         },
       },
       orderBy: { createdAt: "desc" },
     });
-    res.json({ users });
+    res.json({
+      users: users.map((u) => ({
+        id: u.id,
+        fullName: u.fullName,
+        email: u.email,
+        phone: u.phone,
+        address: u.address,
+        school: u.school,
+        avatarUrl: u.avatarUrl,
+        createdAt: u.createdAt,
+        _count: u._count,
+        totalCarts: u.cart?._count.items ?? 0,
+        totalPayments: u.orders.reduce((sum, o) => sum + Number(o.grandTotal), 0),
+      })),
+    });
   };
 
   private createCustomer = async (req: Request, res: Response): Promise<void> => {
