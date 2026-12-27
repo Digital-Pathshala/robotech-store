@@ -1,0 +1,432 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum ProductType {
+  COMPONENT
+  KIT
+  PROJECT
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  ESEWA
+  KHALTI
+  BANK_TRANSFER
+  MOBILE_BANKING
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum InquiryStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum PolicyCategory {
+  RETURN
+  REFUND
+  WARRANTY
+  SHIPPING
+  PRIVACY
+  TERMS
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  passwordHash    String           @map("password_hash")
+  fullName        String           @map("full_name")
+  phone           String?
+  address         String?
+  school          String?
+  avatarUrl       String?          @map("avatar_url")
+  discoverySource String[]         @default([]) @map("discovery_source")
+  role            UserRole         @default(CUSTOMER)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  cart            Cart?
+  orders          Order[]
+  inquiries       ServiceInquiry[]
+  payments        Payment[]
+
+  @@map("users")
+}
+
+model AuthSecurityState {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  failedAttempts  Int       @default(0) @map("failed_attempts")
+  requiresCaptcha Boolean   @default(false) @map("requires_captcha")
+  lockedUntil     DateTime? @map("locked_until")
+  lastAttemptAt   DateTime? @map("last_attempt_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@map("auth_security_states")
+}
+
+model ProofChallenge {
+  id        String   @id @default(cuid())
+  email     String
+  question  String
+  options   String[]
+  answer    String
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("proof_challenges")
+}
+
+model Category {
+  id           String    @id @default(cuid())
+  name         String
+  slug         String    @unique
+  description  String?
+  iconUrl      String?   @map("icon_url")
+  displayOrder Int       @default(0) @map("display_order")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  products     Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id               String         @id @default(cuid())
+  categoryId       String         @map("category_id")
+  name             String
+  slug             String         @unique
+  sku              String?        @unique
+  type             ProductType    @default(COMPONENT)
+  shortDescription String?        @map("short_description")
+  description      String?
+  price            Decimal        @db.Decimal(12, 2)
+  discountPercent  Decimal        @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  stockQuantity    Int            @default(0) @map("stock_quantity")
+  specs            Json?
+  isBestseller     Boolean        @default(false) @map("is_bestseller")
+  isNew            Boolean        @default(false) @map("is_new")
+  isPopular        Boolean        @default(false) @map("is_popular")
+  isActive         Boolean        @default(true) @map("is_active")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  category         Category       @relation(fields: [categoryId], references: [id])
+  media            ProductMedia[]
+  bulkPrices       BulkPrice[]
+  bundleComponents BundleItem[]   @relation("BundleProduct")
+  includedIn       BundleItem[]   @relation("ComponentProduct")
+  cartItems        CartItem[]
+  orderItems       OrderItem[]
+
+  @@index([categoryId])
+  @@index([type])
+  @@map("products")
+}
+
+model ProductMedia {
+  id        String    @id @default(cuid())
+  productId String    @map("product_id")
+  mediaType MediaType @default(IMAGE) @map("media_type")
+  url       String
+  altText   String?   @map("alt_text")
+  sortOrder Int       @default(0) @map("sort_order")
+  isPrimary Boolean   @default(false) @map("is_primary")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_media")
+}
+
+model BulkPrice {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  minQty    Int     @map("min_qty")
+  maxQty    Int?    @map("max_qty")
+  unitPrice Decimal @map("unit_price") @db.Decimal(12, 2)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("bulk_prices")
+}
+
+model BundleItem {
+  id                 String  @id @default(cuid())
+  bundleProductId    String  @map("bundle_product_id")
+  componentProductId String  @map("component_product_id")
+  quantity           Int     @default(1)
+
+  bundleProduct      Product @relation("BundleProduct", fields: [bundleProductId], references: [id], onDelete: Cascade)
+  componentProduct   Product @relation("ComponentProduct", fields: [componentProductId], references: [id], onDelete: Restrict)
+
+  @@unique([bundleProductId, componentProductId])
+  @@map("bundle_items")
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique @map("user_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String   @map("cart_id")
+  productId String   @map("product_id")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  orderNumber    String      @unique @map("order_number")
+  userId         String      @map("user_id")
+  status         OrderStatus @default(PENDING)
+  paymentMethod  PaymentMethod @default(COD) @map("payment_method")
+  customerName   String      @map("customer_name")
+  customerEmail  String      @map("customer_email")
+  customerPhone  String      @map("customer_phone")
+  addressLine    String      @map("address_line")
+  city           String?
+  deliveryNotes  String?     @map("delivery_notes")
+  subtotal       Decimal     @db.Decimal(12, 2)
+  discountTotal  Decimal     @default(0) @map("discount_total") @db.Decimal(12, 2)
+  deliveryCharge Decimal     @default(0) @map("delivery_charge") @db.Decimal(12, 2)
+  vatAmount      Decimal     @default(0) @map("vat_amount") @db.Decimal(12, 2)
+  grandTotal     Decimal     @map("grand_total") @db.Decimal(12, 2)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  user           User        @relation(fields: [userId], references: [id])
+  items          OrderItem[]
+  payments       Payment[]
+  invoice        Invoice?
+
+  @@index([userId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  orderId         String  @map("order_id")
+  productId       String  @map("product_id")
+  productName     String  @map("product_name")
+  unitPrice       Decimal @map("unit_price") @db.Decimal(12, 2)
+  discountPercent Decimal @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  quantity        Int
+  lineTotal       Decimal @map("line_total") @db.Decimal(12, 2)
+
+  order           Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @map("order_id")
+  userId        String        @map("user_id")
+  method        PaymentMethod
+  amount        Decimal       @db.Decimal(12, 2)
+  status        PaymentStatus @default(PENDING)
+  transactionId String?       @map("transaction_id")
+  paidAt        DateTime?     @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id])
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  orderId       String   @unique @map("order_id")
+  invoiceNumber String   @unique @map("invoice_number")
+  issuedAt      DateTime @default(now()) @map("issued_at")
+
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("invoices")
+}
+
+model Service {
+  id          String           @id @default(cuid())
+  title       String
+  slug        String           @unique
+  description String
+  isActive    Boolean          @default(true) @map("is_active")
+  sortOrder   Int              @default(0) @map("sort_order")
+
+  inquiries   ServiceInquiry[]
+
+  @@map("services")
+}
+
+model ServiceInquiry {
+  id           String        @id @default(cuid())
+  serviceId    String?       @map("service_id")
+  userId       String?       @map("user_id")
+  contactName  String        @map("contact_name")
+  email        String
+  phone        String
+  serviceName  String        @map("service_name")
+  message      String
+  adminRemarks String?       @map("admin_remarks")
+  status       InquiryStatus @default(PENDING)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  service      Service?      @relation(fields: [serviceId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@map("service_inquiries")
+}
+
+model TrustedInstitute {
+  id          String   @id @default(cuid())
+  name        String
+  logoUrl     String?  @map("logo_url")
+  websiteUrl  String?  @map("website_url")
+  displayOrder Int     @default(0) @map("display_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("trusted_institutes")
+}
+
+model ContactInfo {
+  id        String   @id @default(cuid())
+  email     String
+  phone     String
+  address   String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("contact_info")
+}
+
+model SocialIcon {
+  id           String   @id @default(cuid())
+  platformName String   @map("platform_name")
+  url          String
+  iconUrl      String?  @map("icon_url")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("social_icons")
+}
+
+model PaymentQr {
+  id           String        @id @default(cuid())
+  method       PaymentMethod
+  qrImageUrl   String        @map("qr_image_url")
+  displayOrder Int           @default(0) @map("display_order")
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@map("payment_qrs")
+}
+
+model SupportPolicy {
+  id           String         @id @default(cuid())
+  title        String
+  slug         String         @unique
+  category     PolicyCategory
+  displayOrder String         @default("footer") @map("display_order")
+  description  String
+  content      String
+  status       PublishStatus  @default(DRAFT)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  @@map("support_policies")
+}
+
+model BasicContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("basic_content")
+}
+
+model TrashItem {
+  id         String   @id @default(cuid())
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  label      String
+  payload    Json
+  deletedAt  DateTime @default(now()) @map("deleted_at")
+  expiresAt  DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@index([entityType])
+  @@map("trash_items")
+}
