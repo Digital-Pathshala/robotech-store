@@ -43,7 +43,11 @@ export class CartController {
         items: {
           include: {
             product: {
-              include: { category: true, bulkPrices: true },
+              include: {
+                category: true,
+                bulkPrices: true,
+                media: { orderBy: { sortOrder: "asc" }, take: 1 },
+              },
             },
           },
           orderBy: { createdAt: "asc" },
@@ -84,12 +88,17 @@ export class CartController {
       items: cart.items.map((item, idx) => ({
         id: item.id,
         productId: item.productId,
+        orderNumber: null,
         productName: item.product.name,
+        productType: item.product.type,
         categoryName: item.product.category.name,
+        imageUrl: item.product.media[0]?.url ?? null,
         quantity: item.quantity,
         unitPrice: totals.items[idx].effectiveUnitPrice,
         discountPercent: totals.items[idx].discountPercent,
         lineTotal: totals.items[idx].lineTotal,
+        status: "IN_CART",
+        createdAt: item.createdAt.toISOString(),
       })),
       subtotal: totals.subtotal,
       discountTotal: totals.discountTotal,

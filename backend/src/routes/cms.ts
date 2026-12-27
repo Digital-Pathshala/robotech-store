@@ -74,6 +74,8 @@ export class CmsController {
 
     this.router.post("/inquiries", authService.optionalAuth, this.createInquiry);
     this.router.get("/inquiries/mine", authService.requireAuth, this.listMyInquiries);
+    this.router.patch("/inquiries/mine/:id", authService.requireAuth, this.updateMyInquiry);
+    this.router.delete("/inquiries/mine/:id", authService.requireAuth, this.deleteMyInquiry);
     this.router.get("/inquiries", authService.requireAdmin, this.listInquiries);
     this.router.patch("/inquiries/:id", authService.requireAdmin, this.updateInquiry);
 
@@ -137,6 +139,55 @@ export class CmsController {
       orderBy: { createdAt: "desc" },
     });
     res.json({ inquiries });
+  };
+
+  private updateMyInquiry = async (req: AuthedRequest, res: Response): Promise<void> => {
+    const schema = z.object({
+      contactName: z.string().min(2).max(120).optional(),
+      phone: z.string().min(7).max(40).optional(),
+      serviceName: z.string().min(2).max(120).optional(),
+      message: z.string().min(5).max(2000).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
+      return;
+    }
+
+    const existing = await prisma.serviceInquiry.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      res.status(404).json({ error: "Inquiry not found" });
+      return;
+    }
+
+    const isOwner = existing.userId === req.user!.sub || existing.email === req.user!.email;
+    if (!isOwner && req.user!.role !== "ADMIN") {
+      res.status(403).json({ error: "You can only edit your own inquiries." });
+      return;
+    }
+
+    const inquiry = await prisma.serviceInquiry.update({
+      where: { id: existing.id },
+      data: parsed.data,
+    });
+    res.json({ inquiry });
+  };
+
+  private deleteMyInquiry = async (req: AuthedRequest, res: Response): Promise<void> => {
+    const existing = await prisma.serviceInquiry.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      res.status(404).json({ error: "Inquiry not found" });
+      return;
+    }
+
+    const isOwner = existing.userId === req.user!.sub || existing.email === req.user!.email;
+    if (!isOwner && req.user!.role !== "ADMIN") {
+      res.status(403).json({ error: "You can only delete your own inquiries." });
+      return;
+    }
+
+    await prisma.serviceInquiry.delete({ where: { id: existing.id } });
+    res.json({ ok: true, deleted: true });
   };
 
   private getAdminStats = async (_req: Request, res: Response): Promise<void> => {
