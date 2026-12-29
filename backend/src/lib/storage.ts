@@ -9,7 +9,7 @@ export interface StorageUploadResult {
 
 export class StorageService {
   private readonly allowedFolders = new Set([
-    "products",
+    "components",
     "categories",
     "qr",
     "social",
