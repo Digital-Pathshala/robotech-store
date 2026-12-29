@@ -194,15 +194,8 @@ export default function AdminInquiriesPage() {
 
   return (
     <div className="space-y-5 page-enter">
-      {/* Header matching inspired style */}
       <div>
-        <div className="flex items-center gap-2.5">
-          <Headphones className="h-6 w-6 text-brand-primary" />
-          <h1 className="text-2xl font-bold text-brand-navy tracking-tight">Service Inquiries</h1>
-        </div>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Review and respond to customer training, project, and store service requests
-        </p>
+        <h1 className="text-2xl font-bold text-brand-navy tracking-tight">Service Inquiries</h1>
       </div>
 
       {/* 4 Tinted Status Summary Cards */}
@@ -284,8 +277,10 @@ export default function AdminInquiriesPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center">
-                  <Spinner size="lg" />
+                <td colSpan={7} className="h-[320px] text-center align-middle">
+                  <div className="flex min-h-[320px] w-full items-center justify-center">
+                    <Spinner size="lg" />
+                  </div>
                 </td>
               </tr>
             ) : filtered.length > 0 ? (
@@ -306,21 +301,23 @@ export default function AdminInquiriesPage() {
                   <td className="font-semibold text-slate-700 whitespace-nowrap">
                     {new Date(row.createdAt).toLocaleString()}
                   </td>
-                  <td className="text-center">
+                  <td className="text-center whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openDetail(row)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                     >
-                      <Eye className="h-3.5 w-3.5" /> View
+                      View
                     </button>
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-sm text-slate-400">
-                  No service inquiries yet.
+                <td colSpan={7} className="h-[320px] text-center align-middle text-sm font-bold text-black">
+                  <div className="flex min-h-[320px] w-full items-center justify-center">
+                    {rows.length === 0 ? "No service inquiries yet." : "No matching inquiries found."}
+                  </div>
                 </td>
               </tr>
             )}

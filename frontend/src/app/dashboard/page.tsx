@@ -355,7 +355,7 @@ export default function CustomerOverviewPage() {
         {stats.map((s) => (
           <div
             key={s.label}
-            className="bg-brand-surface rounded-xl border border-slate-200 p-6 shadow-sm flex flex-col gap-3"
+            className="bg-white rounded-xl border border-[#9CA3AF] p-6 shadow-sm flex flex-col gap-3"
           >
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-black">{s.label}</p>
@@ -444,21 +444,21 @@ export default function CustomerOverviewPage() {
                       </td>
                       <td className="whitespace-nowrap">{formatDate(order.createdAt)}</td>
                       <td className="whitespace-nowrap text-center">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => setViewOrder(order)}
-                            className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                            className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                             title="View order"
                             aria-label="View order"
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            View
                           </button>
                           <button
                             type="button"
                             disabled={!editable}
                             onClick={() => openEditOrder(order)}
-                            className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="rt-text-action cursor-pointer no-underline whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                             title={
                               editable
                                 ? "Edit order (within 1 hour)"
@@ -466,7 +466,7 @@ export default function CustomerOverviewPage() {
                             }
                             aria-label="Edit order"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
                           </button>
                           <button
                             type="button"
@@ -477,11 +477,11 @@ export default function CustomerOverviewPage() {
                                 label: `Order ${order.orderNumber}`,
                               })
                             }
-                            className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                            className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                             title="Delete order"
                             aria-label="Delete order"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -553,24 +553,24 @@ export default function CustomerOverviewPage() {
                     </td>
                     <td className="whitespace-nowrap">{formatDate(item.createdAt)}</td>
                     <td className="whitespace-nowrap text-center">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setViewCart(item)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="View cart item"
                           aria-label="View cart item"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          View
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditCart(item)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="Edit quantity"
                           aria-label="Edit quantity"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
                         </button>
                         <button
                           type="button"
@@ -581,11 +581,11 @@ export default function CustomerOverviewPage() {
                               label: item.productName,
                             })
                           }
-                          className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="Delete cart item"
                           aria-label="Delete cart item"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -648,24 +648,24 @@ export default function CustomerOverviewPage() {
                     </td>
                     <td className="whitespace-nowrap">{formatDate(inq.createdAt)}</td>
                     <td className="whitespace-nowrap text-center">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setViewInquiry(inq)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="View inquiry"
                           aria-label="View inquiry"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          View
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditInquiry(inq)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="Edit inquiry"
                           aria-label="Edit inquiry"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
                         </button>
                         <button
                           type="button"
@@ -676,11 +676,11 @@ export default function CustomerOverviewPage() {
                               label: `Inquiry "${inq.serviceName}"`,
                             })
                           }
-                          className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="Delete inquiry"
                           aria-label="Delete inquiry"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -921,7 +921,7 @@ function Modal({
 }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg p-5 space-y-4">
+      <div className="bg-white rounded-xl border border-[#9CA3AF] shadow-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="font-heading text-base font-bold text-brand-navy">{title}</h3>
           <button

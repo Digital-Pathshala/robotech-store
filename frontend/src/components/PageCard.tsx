@@ -9,7 +9,7 @@ export function PageCard({
 }) {
   return (
     <div
-      className={`bg-white border border-[#E5E7EB] rounded-[8px] p-4 w-full flex-1 flex flex-col ${className}`}
+      className={`bg-white border border-[#9CA3AF] rounded-[8px] p-4 w-full flex-1 flex flex-col ${className}`}
     >
       {children}
     </div>

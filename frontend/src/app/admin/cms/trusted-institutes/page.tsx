@@ -94,13 +94,13 @@ export default function TrustedInstitutesCmsPage() {
                     {row.isActive ? "Active" : "Inactive"}
                   </span>
                 </td>
-                <td className="text-center">
+                <td className="text-center whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => setDeleteItem(row)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 text-xs font-semibold text-red-600 hover:bg-red-100"
+                    className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                   >
-                    <Trash2 className="h-3 w-3" /> Delete
+                    Delete
                   </button>
                 </td>
               </tr>

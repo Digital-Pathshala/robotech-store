@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Pencil, Plus, Search, Trash2, User } from "lucide-react";
+import { Plus, Search, User } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
 import { Spinner } from "@/components/Spinner";
@@ -191,15 +191,33 @@ export default function AdminUsersListPage() {
                   <td>{c.phone || "-"}</td>
                   <td className="whitespace-nowrap">{formatDisplayDate(c.createdAt, dateMode)}</td>
                   <td className="text-center whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button type="button" onClick={() => setViewItem(c)} className="p-1.5 rounded border border-black bg-white" title="View customer" aria-label="View customer">
-                        <Eye className="h-4 w-4" />
+                    <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setViewItem(c)}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                        title="View customer"
+                        aria-label="View customer"
+                      >
+                        View
                       </button>
-                      <button type="button" onClick={() => openEdit(c)} className="p-1.5 rounded border border-black bg-white" title="Edit customer" aria-label="Edit customer">
-                        <Pencil className="h-4 w-4" />
+                      <button
+                        type="button"
+                        onClick={() => openEdit(c)}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                        title="Edit customer"
+                        aria-label="Edit customer"
+                      >
+                        Edit
                       </button>
-                      <button type="button" onClick={() => setDeleteItem(c)} className="p-1.5 rounded border border-black bg-red-100" title="Delete customer" aria-label="Delete customer">
-                        <Trash2 className="h-4 w-4" />
+                      <button
+                        type="button"
+                        onClick={() => setDeleteItem(c)}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                        title="Delete customer"
+                        aria-label="Delete customer"
+                      >
+                        Delete
                       </button>
                     </div>
                   </td>

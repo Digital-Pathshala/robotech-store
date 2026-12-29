@@ -62,7 +62,7 @@ export const ALLOWED_IMAGE_TYPES = [
 
 export async function uploadWebpFile(
   file: File,
-  folder: "products" | "categories" | "qr" | "social" | "institutes" | "avatars" | "general"
+  folder: "components" | "categories" | "qr" | "social" | "institutes" | "avatars" | "general"
 ): Promise<{ publicUrl: string; path: string; bucket: string }> {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase())) {
     throw new ApiError(

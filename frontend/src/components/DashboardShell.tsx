@@ -35,7 +35,7 @@ export function DashboardShell({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const item of navItems) {
-      if (item.children) initial[item.label] = true;
+      if (item.children) initial[item.label] = false;
     }
     return initial;
   });
@@ -54,9 +54,9 @@ export function DashboardShell({
   };
 
   return (
-    <div className="panel-theme min-h-screen bg-[#F8FAFC] flex">
+    <div className="panel-theme min-h-screen bg-[#E2E4E8] flex">
       {sidebarOpen && (
-        <aside className="w-64 shrink-0 bg-white border-r border-slate-200 hidden md:flex flex-col sticky top-0 h-screen self-start">
+        <aside className="w-64 shrink-0 bg-white border-r border-[#9CA3AF] hidden md:flex flex-col sticky top-0 h-screen self-start">
           <div className="h-16 px-4 border-b border-slate-200 flex items-center gap-3 shrink-0">
             <img
               src="/robotech-logo.png"
@@ -74,19 +74,31 @@ export function DashboardShell({
           <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
             {navItems.map((item) => {
               if (item.children?.length) {
-                const isOpen = openGroups[item.label] ?? true;
+                const isOpen = openGroups[item.label] ?? false;
+                const hasActiveChild = item.children.some((child) => {
+                  const childPath = child.href.split("?")[0];
+                  return (
+                    pathname === child.href ||
+                    (pathname === childPath && !child.href.includes("?"))
+                  );
+                });
+                const parentActive = !isOpen && hasActiveChild;
                 return (
                   <div key={item.label} className="space-y-0.5 pt-1">
                     <button
                       type="button"
                       onClick={() => toggleGroup(item.label)}
-                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[15px] font-medium text-black hover:bg-slate-100"
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[15px] ${
+                        parentActive
+                          ? "rt-nav-active bg-[#4B5563] text-white font-bold"
+                          : "font-medium text-black hover:bg-[#F1F5F9]"
+                      }`}
                     >
                       <span>{item.label}</span>
                       <ChevronDown
-                        className={`h-4 w-4 text-black transition-transform ${
-                          isOpen ? "rotate-0" : "-rotate-90"
-                        }`}
+                        className={`h-4 w-4 transition-transform ${
+                          parentActive ? "text-white" : "text-black"
+                        } ${isOpen ? "rotate-0" : "-rotate-90"}`}
                       />
                     </button>
                     {isOpen && (
@@ -101,10 +113,10 @@ export function DashboardShell({
                               key={child.href}
                               href={child.href}
                               prefetch
-                              className={`block px-3.5 py-2 rounded-lg text-[14px] text-black active:scale-[0.98] ${
+                              className={`block px-3.5 py-2 rounded-lg text-[14px] active:scale-[0.98] ${
                                 active
-                                  ? "bg-slate-100 font-semibold"
-                                  : "hover:bg-slate-50 font-normal"
+                                  ? "rt-nav-active bg-[#4B5563] text-white font-bold"
+                                  : "text-black hover:bg-[#F1F5F9] font-normal"
                               }`}
                             >
                               {child.label}
@@ -123,10 +135,10 @@ export function DashboardShell({
                   key={item.label}
                   href={item.href ?? "#"}
                   prefetch
-                  className={`block px-3.5 py-2.5 rounded-lg text-[15px] text-black active:scale-[0.98] ${
+                  className={`block px-3.5 py-2.5 rounded-lg text-[15px] active:scale-[0.98] ${
                     active
-                      ? "bg-slate-100 font-semibold"
-                      : "hover:bg-slate-50 font-medium"
+                      ? "rt-nav-active bg-[#4B5563] text-white font-bold"
+                      : "text-black hover:bg-[#F1F5F9] font-medium"
                   }`}
                 >
                   {item.label}
@@ -162,7 +174,7 @@ export function DashboardShell({
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+        <header className="h-16 bg-white border-b border-[#9CA3AF] px-6 flex items-center justify-between">
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
@@ -188,7 +200,7 @@ export function DashboardShell({
           )}
         </main>
 
-        <footer className="py-4 text-center text-sm text-black border-t border-slate-200 bg-white mt-auto">
+        <footer className="py-4 text-center text-sm text-black mt-auto bg-transparent">
           <div className="inline-flex items-center justify-center gap-2">
             <img
               src="/logo-robotech.webp"

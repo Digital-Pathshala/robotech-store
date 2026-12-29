@@ -16,7 +16,7 @@ export function WebpImageUploader({
   maxFiles = 1,
   label,
 }: {
-  folder: "products" | "categories" | "qr" | "social" | "institutes" | "avatars" | "general";
+  folder: "components" | "categories" | "qr" | "social" | "institutes" | "avatars" | "general";
   value: string[];
   onChange: (urls: string[]) => void;
   maxFiles?: number;

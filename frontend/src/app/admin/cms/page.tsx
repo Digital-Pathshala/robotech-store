@@ -244,27 +244,27 @@ export default function AdminCmsOverviewPage() {
     onEdit: () => void,
     onDelete: () => void
   ) => (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
       <button
         type="button"
         onClick={onView}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
       >
-        <Eye className="h-3 w-3" /> View
+        View
       </button>
       <button
         type="button"
         onClick={onEdit}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-blue-50 text-xs font-semibold text-brand-primary hover:bg-blue-100"
+        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
       >
-        <Pencil className="h-3 w-3" /> Edit
+        Edit
       </button>
       <button
         type="button"
         onClick={onDelete}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 text-xs font-semibold text-red-600 hover:bg-red-100"
+        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
       >
-        <Trash2 className="h-3 w-3" /> Delete
+        Delete
       </button>
     </div>
   );

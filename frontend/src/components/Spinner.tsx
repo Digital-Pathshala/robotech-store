@@ -7,16 +7,13 @@ export function Spinner({
   size?: "sm" | "lg";
   className?: string;
 }) {
-  const dims =
-    size === "lg"
-      ? "h-10 w-10 border-4"
-      : "h-4 w-4 border-2";
+  const dims = size === "lg" ? "h-7 w-7 border-2" : "h-4 w-4 border-2";
 
   return (
     <span
       role="status"
       aria-label="Loading"
-      className={`inline-block rounded-full border-slate-200 border-t-black animate-spin shrink-0 ${dims} ${className}`}
+      className={`inline-block rounded-full border-[#E5E7EB] border-t-[#4B5563] animate-spin shrink-0 ${dims} ${className}`}
     />
   );
 }

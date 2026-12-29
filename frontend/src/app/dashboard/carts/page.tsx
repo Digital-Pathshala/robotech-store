@@ -345,15 +345,15 @@ function CartsContent() {
                   </td>
                   <td className="whitespace-nowrap">{formatDisplayDate(item.createdAt, dateMode)}</td>
                   <td className="text-center whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => router.push(`/dashboard/carts?view=detail&id=${item.id}`)}
-                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="View cart details"
                         aria-label="View cart details"
                       >
-                        <Eye className="h-4 w-4" />
+                        View
                       </button>
                       <button
                         type="button"
@@ -361,20 +361,20 @@ function CartsContent() {
                           setEditItem(item);
                           setEditQty(item.quantity);
                         }}
-                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="Edit quantity"
                         aria-label="Edit quantity"
                       >
-                        <Pencil className="h-4 w-4" />
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(item)}
-                        className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="Delete cart item"
                         aria-label="Delete cart item"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        Delete
                       </button>
                     </div>
                   </td>

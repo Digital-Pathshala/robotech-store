@@ -58,29 +58,29 @@ export default function AdminCatalogPage() {
           ))}
         </div>
       ) : (
-        <div className="bg-brand-surface rounded-xl border border-slate-200 p-5 overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs text-slate-500 border-b border-slate-200">
+        <div className="rt-table-wrap">
+          <table className="rt-table">
+            <thead>
               <tr>
-                <th className="py-2 pr-4">Name</th>
-                <th className="py-2 pr-4">Category</th>
-                <th className="py-2 pr-4">Type</th>
-                <th className="py-2 pr-4">Price</th>
-                <th className="py-2 pr-4">Discount</th>
-                <th className="py-2">Stock</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Price</th>
+                <th>Discount</th>
+                <th>Stock</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {CATALOG_ITEMS.filter((i) =>
                 tab === "kits" ? i.type === "KIT" || i.type === "PROJECT" : i.type === "COMPONENT"
               ).map((i) => (
                 <tr key={i.id}>
-                  <td className="py-3 pr-4 font-medium">{i.name}</td>
-                  <td className="py-3 pr-4">{i.category}</td>
-                  <td className="py-3 pr-4">{i.type}</td>
-                  <td className="py-3 pr-4">{formatRs(i.price)}</td>
-                  <td className="py-3 pr-4">{i.discountPercent}%</td>
-                  <td className="py-3">{i.stock}</td>
+                  <td className="font-medium">{i.name}</td>
+                  <td>{i.category}</td>
+                  <td>{i.type}</td>
+                  <td>{formatRs(i.price)}</td>
+                  <td>{i.discountPercent}%</td>
+                  <td>{i.stock}</td>
                 </tr>
               ))}
             </tbody>

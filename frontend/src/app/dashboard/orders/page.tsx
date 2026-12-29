@@ -563,35 +563,35 @@ function OrdersContent() {
                     </td>
                     <td className="whitespace-nowrap">{formatDisplayDate(order.createdAt, dateMode)}</td>
                     <td className="text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => router.push(`/dashboard/orders?view=detail&id=${order.id}`)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                           title="View order details"
                           aria-label="View order details"
                         >
-                          <Eye className="h-4 w-4" />
+                          View
                         </button>
                         <button
                           type="button"
                           disabled={!editable}
                           onClick={() => openEdit(order)}
-                          className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                           title={editable ? "Edit order (within 1 hour)" : "Edit disabled (1 hour window expired)"}
                           aria-label="Edit order"
                         >
-                          <Pencil className="h-4 w-4" />
+                          Edit
                         </button>
                         <button
                           type="button"
                           disabled={!editable}
                           onClick={() => setDeleteTarget(order)}
-                          className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                           title={editable ? "Delete order (within 1 hour)" : "Delete disabled (1 hour window expired)"}
                           aria-label="Delete order"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          Delete
                         </button>
                       </div>
                     </td>

@@ -229,7 +229,7 @@ export default function AdminOverviewPage() {
         {cards.map((c) => (
           <div
             key={c.label}
-            className="bg-white rounded-xl border border-slate-200 p-5 flex items-start justify-between gap-3"
+            className="bg-white rounded-xl border border-[#9CA3AF] p-5 flex items-start justify-between gap-3"
           >
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide truncate">{c.label}</p>
@@ -245,7 +245,7 @@ export default function AdminOverviewPage() {
       </div>
 
       {/* Monthly Bar Chart */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      <div className="bg-white rounded-xl border border-[#9CA3AF] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4 text-xs">
             {legend.map((l) => (
@@ -368,10 +368,10 @@ export default function AdminOverviewPage() {
                     <td className="whitespace-nowrap">{formatDisplayDate(p.createdAt, "NP")}</td>
                     <td className="whitespace-nowrap">{formatDisplayDate(p.updatedAt, "NP")}</td>
                     <td className="text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button type="button" onClick={() => router.push("/admin/catalog/components")} className="p-1.5 rounded border border-black bg-white" aria-label="View product"><Eye className="h-4 w-4" /></button>
-                        <button type="button" onClick={() => router.push("/admin/catalog/components")} className="p-1.5 rounded border border-black bg-white" aria-label="Edit product"><Pencil className="h-4 w-4" /></button>
-                        <button type="button" onClick={() => setDeleteTarget({ type: "product", id: p.id, label: p.name })} className="p-1.5 rounded border border-black bg-red-100" aria-label="Delete product"><Trash2 className="h-4 w-4" /></button>
+                      <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
+                        <button type="button" onClick={() => router.push("/admin/catalog/components")} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="View product">View</button>
+                        <button type="button" onClick={() => router.push("/admin/catalog/components")} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="Edit product">Edit</button>
+                        <button type="button" onClick={() => setDeleteTarget({ type: "product", id: p.id, label: p.name })} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="Delete product">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -428,8 +428,8 @@ export default function AdminOverviewPage() {
                     </td>
                     <td className="whitespace-nowrap">{formatDisplayDate(o.createdAt, "NP")}</td>
                     <td className="text-center whitespace-nowrap">
-                      <button type="button" onClick={() => router.push(`/admin/orders?id=${o.id}`)} className="p-1.5 rounded border border-black bg-white" aria-label="View order">
-                        <Eye className="h-4 w-4" />
+                      <button type="button" onClick={() => router.push(`/admin/orders?id=${o.id}`)} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="View order">
+                        View
                       </button>
                     </td>
                   </tr>
@@ -476,8 +476,8 @@ export default function AdminOverviewPage() {
                     </span>
                   </td>
                   <td className="text-center whitespace-nowrap">
-                    <button type="button" onClick={() => router.push("/admin/inquiries")} className="p-1.5 rounded border border-black bg-white" aria-label="View inquiry">
-                      <Eye className="h-4 w-4" />
+                    <button type="button" onClick={() => router.push("/admin/inquiries")} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="View inquiry">
+                      View
                     </button>
                   </td>
                 </tr>
@@ -527,9 +527,9 @@ export default function AdminOverviewPage() {
                   <td className="whitespace-nowrap">{formatDisplayDate(s.createdAt, "NP")}</td>
                   <td className="whitespace-nowrap">{formatDisplayDate(s.updatedAt || s.createdAt, "NP")}</td>
                   <td className="text-center whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button type="button" onClick={() => router.push("/admin/cms/trusted-institutes")} className="p-1.5 rounded border border-black bg-white" aria-label="View school"><Eye className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => setDeleteTarget({ type: "school", id: s.id, label: s.name })} className="p-1.5 rounded border border-black bg-red-100" aria-label="Delete school"><Trash2 className="h-4 w-4" /></button>
+                    <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
+                      <button type="button" onClick={() => router.push("/admin/cms/trusted-institutes")} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="View school">View</button>
+                      <button type="button" onClick={() => setDeleteTarget({ type: "school", id: s.id, label: s.name })} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label="Delete school">Delete</button>
                     </div>
                   </td>
                 </tr>

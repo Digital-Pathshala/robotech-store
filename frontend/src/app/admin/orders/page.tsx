@@ -318,14 +318,14 @@ function AdminOrdersContent() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap">{formatDisplayDate(order.createdAt, dateMode)}</td>
-                    <td className="text-center">
+                    <td className="text-center whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setSelectedId(order.id)}
-                        className="p-1.5 rounded border border-black bg-white"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         aria-label={`View ${order.orderNumber}`}
                       >
-                        <Eye className="h-4 w-4" />
+                        View
                       </button>
                     </td>
                   </tr>

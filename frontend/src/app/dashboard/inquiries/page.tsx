@@ -306,8 +306,10 @@ export default function CustomerInquiriesPage() {
           <tbody>
             {!loaded ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center">
-                  <Spinner size="lg" />
+                <td colSpan={7} className="h-[320px] text-center align-middle">
+                  <div className="flex min-h-[320px] w-full items-center justify-center">
+                    <Spinner size="lg" />
+                  </div>
                 </td>
               </tr>
             ) : filtered.length > 0 ? (
@@ -330,33 +332,33 @@ export default function CustomerInquiriesPage() {
                   </td>
                   <td className="whitespace-nowrap">{formatDisplayDate(inq.createdAt, dateMode)}</td>
                   <td className="text-center whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex items-center justify-center gap-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setDetailInquiry(inq)}
-                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="View inquiry"
                         aria-label="View inquiry"
                       >
-                        <Eye className="h-4 w-4" />
+                        View
                       </button>
                       <button
                         type="button"
                         onClick={() => openEdit(inq)}
-                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="Edit inquiry"
                         aria-label="Edit inquiry"
                       >
-                        <Pencil className="h-4 w-4" />
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(inq)}
-                        className="p-1.5 rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                         title="Delete inquiry"
                         aria-label="Delete inquiry"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        Delete
                       </button>
                     </div>
                   </td>
@@ -364,8 +366,10 @@ export default function CustomerInquiriesPage() {
               ))
             ) : (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-sm text-slate-400">
-                  No service inquiries found.
+                <td colSpan={7} className="h-[320px] text-center align-middle text-sm font-bold text-black">
+                  <div className="flex min-h-[320px] w-full items-center justify-center">
+                    {inquiries.length === 0 ? "No service inquiries yet." : "No matching inquiries found."}
+                  </div>
                 </td>
               </tr>
             )}

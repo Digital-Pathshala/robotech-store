@@ -322,7 +322,7 @@ export default function AdminKitsPage() {
 
           <div className="space-y-3">
             <h2 className="text-base border-b border-slate-200 pb-2">Media</h2>
-            <WebpImageUploader folder="products" value={uploadedUrls} onChange={setUploadedUrls} maxFiles={5} />
+            <WebpImageUploader folder="components" value={uploadedUrls} onChange={setUploadedUrls} maxFiles={5} />
           </div>
 
           <div className="flex gap-5 text-sm">
@@ -411,9 +411,9 @@ export default function AdminKitsPage() {
                         {k.isActive ? "Active" : "Draft"}
                       </span>
                     </td>
-                    <td className="text-center">
-                      <button type="button" onClick={() => setDeleteTarget(k)} className="p-1.5 rounded border border-black bg-red-100" aria-label={`Delete ${k.name}`}>
-                        <Trash2 className="h-4 w-4" />
+                    <td className="text-center whitespace-nowrap">
+                      <button type="button" onClick={() => setDeleteTarget(k)} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label={`Delete ${k.name}`}>
+                        Delete
                       </button>
                     </td>
                   </tr>

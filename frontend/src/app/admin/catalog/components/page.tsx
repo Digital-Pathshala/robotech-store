@@ -235,7 +235,7 @@ export default function AdminComponentsPage() {
               Media (.webp only)
             </h2>
             <WebpImageUploader
-              folder="products"
+              folder="components"
               value={uploadedUrls}
               onChange={setUploadedUrls}
               maxFiles={5}

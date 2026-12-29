@@ -123,9 +123,9 @@ export default function AdminTrashPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmDeleteItem(item)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-50 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50 whitespace-nowrap"
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap disabled:opacity-50"
                       >
-                        <Trash2 className="h-3 w-3" /> Delete
+                        Delete
                       </button>
                     </div>
                   </td>
