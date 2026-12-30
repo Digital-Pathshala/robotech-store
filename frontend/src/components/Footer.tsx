@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { Globe, MessageCircle } from "lucide-react";
+import { Globe, MessageCircle, X } from "lucide-react";
 
 export interface FooterContact {
   id: string;
@@ -86,6 +89,7 @@ export function Footer({
   const publishedPolicies = policies.filter((p) => p.status === "PUBLISHED");
   const activeSocials = socialIcons.filter((s) => s.isActive);
   const primaryPhone = activeContacts[0]?.phone?.replace(/[^\d]/g, "");
+  const [waBubbleOpen, setWaBubbleOpen] = useState(true);
 
   return (
     <>
@@ -174,15 +178,50 @@ export function Footer({
       </footer>
 
       {primaryPhone && (
-        <a
-          href={`https://wa.me/${primaryPhone}`}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Chat on WhatsApp"
-          className="fixed bottom-5 right-5 z-50 h-12 w-12 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 transition-transform hover:scale-105"
-        >
-          <MessageCircle className="h-6 w-6" />
-        </a>
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+          {waBubbleOpen && (
+            <div className="relative w-72 sm:w-80 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 pr-8 text-slate-800">
+              <button
+                type="button"
+                onClick={() => setWaBubbleOpen(false)}
+                aria-label="Close WhatsApp message"
+                className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <p className="text-sm leading-relaxed text-slate-700 mb-3">
+                Interested in Robotics, Coding, AI, or STEM programs for your school or child? Chat with our team!
+              </p>
+              <a
+                href={`https://wa.me/${primaryPhone}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" />
+                <span>Contact Admin: {activeContacts[0]?.phone}</span>
+              </a>
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-2 right-4 h-4 w-4 rotate-45 bg-white border-r border-b border-slate-200"
+              />
+            </div>
+          )}
+
+          <a
+            href={`https://wa.me/${primaryPhone}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Chat on WhatsApp"
+            className="h-12 w-12 rounded-xl shadow-lg flex items-center justify-center transition-transform hover:scale-105 overflow-hidden"
+          >
+            <img
+              src="/whatsapp-icon.png"
+              alt="WhatsApp"
+              className="h-full w-full object-contain"
+            />
+          </a>
+        </div>
       )}
     </>
   );

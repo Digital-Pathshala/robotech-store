@@ -5,6 +5,8 @@ export interface PrintableInvoiceOrder {
   invoiceNumber?: string;
   createdAt?: string;
   deliveryDate?: string | null;
+  displayOrderDate?: string;
+  displayDeliveryDate?: string;
   courier?: string | null;
   status: string;
   paymentMethod: string;
@@ -53,8 +55,8 @@ export function downloadOrderXlsx(order: PrintableInvoiceOrder) {
     ["Robotech-Store Invoice"],
     ["Order No", order.orderNumber],
     ["Invoice No", order.invoiceNumber || "-"],
-    ["Order Date", order.createdAt ? new Date(order.createdAt).toLocaleDateString("en-CA") : "-"],
-    ["Delivery Date", order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString("en-CA") : "-"],
+    ["Order Date", order.displayOrderDate || (order.createdAt ? new Date(order.createdAt).toLocaleDateString("en-CA") : "-")],
+    ["Delivery Date", order.displayDeliveryDate || (order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString("en-CA") : "-")],
     ["Courier", order.courier || "Robotech-Store"],
     ["Status", order.status],
     ["Payment Method", order.paymentMethod],
@@ -101,9 +103,11 @@ export function openPrintablePdfInvoice(order: PrintableInvoiceOrder) {
   const companyLogoUrl = `${origin}/robotech-logo.png`;
   const storeLogoUrl = `${origin}/robotechstore-logo.png`;
 
-  const invoiceDate = order.createdAt
-    ? new Date(order.createdAt).toLocaleDateString("en-CA")
-    : "-";
+  const invoiceDate = order.displayOrderDate
+    ? order.displayOrderDate
+    : order.createdAt
+      ? new Date(order.createdAt).toLocaleDateString("en-CA")
+      : "-";
   const notesParts: string[] = [];
   if (order.paymentMethod) notesParts.push(`Payment: ${order.paymentMethod}`);
   if ((order.discountTotal ?? 0) > 0) notesParts.push(`Discount: ${formatMoney(order.discountTotal ?? 0)}`);

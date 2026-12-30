@@ -14,12 +14,12 @@ import {
   Layers,
   Package,
   Plus,
+  Search,
   ShoppingBag,
   Truck,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer, type FooterContact, type FooterPolicy, type FooterSocial } from "@/components/Footer";
-import { PartsCalculator } from "@/components/PartsCalculator";
 import { useToast } from "@/components/Toast";
 import { getSessionUser } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api-client";
@@ -86,6 +86,7 @@ export default function LandingPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [cms, setCms] = useState<CmsOverviewPayload>({
@@ -98,6 +99,7 @@ export default function LandingPage() {
   });
 
   useEffect(() => {
+    setIsLoggedIn(Boolean(getSessionUser()));
     Promise.all([
       apiFetch<{ categories: ApiCategory[] }>("/catalog/categories").catch(() => ({ categories: [] })),
       apiFetch<{ products: ApiProduct[] }>("/catalog/products").catch(() => ({ products: [] })),
@@ -167,15 +169,6 @@ export default function LandingPage() {
     }
   };
 
-  const componentItems = products
-    .filter((p) => p.type === "COMPONENT")
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: Number(p.price),
-      discountPercent: Number(p.discountPercent),
-    }));
-
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar onSearch={setSearchQuery} />
@@ -185,21 +178,24 @@ export default function LandingPage() {
         <section id="home" className="scroll-mt-16 bg-brand-navy text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 grid lg:grid-cols-2 gap-10 items-center">
             <div>
-              <h1 className="text-4xl sm:text-5xl font-bold leading-tight mb-8">
-                {heroTitle}
-              </h1>
+              <h2 className="text-4xl sm:text-5xl font-bold leading-tight mb-4">
+                Everything you need to build something that moves.
+              </h2>
+              <h3 className="text-slate-300 text-base sm:text-lg font-normal mb-8">
+                Robotics kits, electronic components, STEM learning tools and school stationery, delivered across Nepal. Made for students, makers and institutions.
+              </h3>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="#robotics-kits"
+                  href="#store"
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-primary text-white font-semibold hover:bg-blue-700 transition-colors"
                 >
-                  Shop the Store <ArrowRight className="h-4 w-4" />
+                  Shop all components <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/register"
+                  href="#store"
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 text-white font-semibold hover:bg-white/20 transition-colors"
                 >
-                  Create Student / School Account
+                  Find parts for a project
                 </Link>
               </div>
             </div>
@@ -214,50 +210,28 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 2. Parts for your project (Live Parts Cost Calculator) */}
-        <PartsCalculator items={componentItems} />
-
-        {/* 3. Robotics kits (Shop by Category + Shop the Store) */}
-        {(categories.length > 0 || products.length > 0) && (
+        {/* 2. Robotics kits (Shop the Store) */}
+        {products.length > 0 && (
           <section id="robotics-kits" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
-            {categories.length > 0 && (
-              <div>
-                <h2 className="text-3xl font-bold text-brand-navy mb-6">Shop by Category</h2>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory(cat.slug);
-                        document.getElementById("store")?.scrollIntoView({ behavior: "smooth" });
-                      }}
-                      className={`text-left rounded-xl border p-4 transition-colors ${
-                        activeCategory === cat.slug
-                          ? "border-brand-primary bg-blue-50"
-                          : "border-slate-200 bg-brand-surface hover:border-brand-primary"
-                      }`}
-                    >
-                      <Layers className="h-5 w-5 text-brand-primary mb-2" />
-                      <h3 className="font-semibold text-sm text-brand-navy">{cat.name}</h3>
-                      {cat.description && (
-                        <p className="text-xs text-slate-500 mt-1">{cat.description}</p>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {products.length > 0 && (
-              <div id="store" className="scroll-mt-20">
+            <div id="store" className="scroll-mt-20">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                   <Link href="/dashboard/products" className="hover:text-brand-primary transition-colors">
                     <h2 className="text-3xl font-bold text-brand-navy hover:text-brand-primary transition-colors">
-                      Shop the Store
+                      Shop Components
                     </h2>
                   </Link>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center bg-white rounded-xl px-3 py-1.5 border border-slate-400 focus-within:border-black">
+                      <Search className="h-4 w-4 text-black mr-2 shrink-0" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search components..."
+                        className="bg-transparent text-sm text-black placeholder:text-black outline-none w-44 sm:w-56"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => setActiveCategory("all")}
@@ -283,6 +257,7 @@ export default function LandingPage() {
                         {c.name}
                       </button>
                     ))}
+                    </div>
                   </div>
                 </div>
 
@@ -305,14 +280,14 @@ export default function LandingPage() {
                         className="bg-brand-surface rounded-xl border border-slate-200 p-5 shadow-sm hover:border-brand-primary transition-all cursor-pointer flex flex-col justify-between"
                       >
                         <div>
-                          <div className="h-36 rounded-xl bg-slate-100 border border-slate-200 mb-4 flex items-center justify-center relative overflow-hidden">
+                          <div className="h-56 rounded-xl bg-white border border-slate-200 mb-4 flex items-center justify-center relative overflow-hidden p-2">
                             {item.media?.[0]?.url ? (
                               <img
                                 src={item.media[0].url}
                                 alt={item.media[0].altText || item.name}
                                 loading="lazy"
                                 decoding="async"
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain"
                               />
                             ) : (
                               <Package className="h-12 w-12 text-brand-primary/60" />
@@ -339,29 +314,27 @@ export default function LandingPage() {
                           )}
                         </div>
 
-                        <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-                          <div>
-                            <span className="text-lg font-bold text-brand-navy">
-                              {formatRs(discountedPrice(price, discountPercent))}
-                            </span>
-                            {discountPercent > 0 && (
-                              <span className="ml-2 text-xs text-slate-400 line-through">
-                                {formatRs(price)}
+                        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-nowrap items-center justify-between gap-2">
+                          {isLoggedIn && (
+                            <div className="flex flex-col leading-tight shrink-0">
+                              <span className="text-base font-bold text-brand-navy whitespace-nowrap">
+                                {formatRs(discountedPrice(price, discountPercent))}
                               </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                            <Link
-                              href={`/products/${item.slug}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50"
-                            >
-                              View
-                            </Link>
+                              {discountPercent > 0 && (
+                                <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">
+                                  {formatRs(price)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className={`flex items-center gap-1.5 shrink-0 ${isLoggedIn ? "" : "w-full"}`} onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               disabled={addingId === item.id || item.stockQuantity <= 0}
                               onClick={() => void handleAddToCart(item.id, item.name)}
-                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 ${
+                              className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
+                                isLoggedIn ? "" : "flex-1"
+                              } ${
                                 addedId === item.id
                                   ? "bg-emerald-600 text-white"
                                   : "bg-brand-primary text-white hover:bg-blue-700"
@@ -375,10 +348,18 @@ export default function LandingPage() {
                                 "Adding..."
                               ) : (
                                 <>
-                                  <Plus className="h-3.5 w-3.5" /> Add
+                                  <Plus className="h-3.5 w-3.5" /> Add to Cart
                                 </>
                               )}
                             </button>
+                            <Link
+                              href={`/products/${item.slug}`}
+                              className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand-navy bg-brand-navy text-white text-[11px] font-semibold whitespace-nowrap hover:bg-slate-800 transition-colors ${
+                                isLoggedIn ? "" : "flex-1"
+                              }`}
+                            >
+                              Buy Component
+                            </Link>
                           </div>
                         </div>
                       </div>
@@ -391,65 +372,50 @@ export default function LandingPage() {
                     href="/dashboard/products"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-brand-primary text-brand-primary font-semibold hover:bg-blue-50"
                   >
-                    View More Products <ArrowRight className="h-4 w-4" />
+                    View More Components <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
-            )}
           </section>
         )}
 
-        {/* 4. Shop project (Project Lists & School Supply Benefits) */}
-        <section id="shop-project" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="bg-brand-surface rounded-xl border border-slate-200 p-8">
-            <h2 className="text-3xl font-bold text-brand-navy mb-6">
-              Project Lists & School Supply Benefits
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[
-                { icon: ShoppingBag, title: "Bulk Pricing", desc: "Tiered discounts for labs and student batches." },
-                { icon: BookOpen, title: "Teacher Guide", desc: "Structured wiring diagrams & session plans." },
-                { icon: FileText, title: "VAT Invoice", desc: "Downloadable PDF and Excel invoices." },
-                { icon: Truck, title: "Delivery to Campus", desc: "Reliable dispatch across Nepal." },
-              ].map((b) => (
-                <div key={b.title} className="p-4 rounded-xl bg-brand-bg border border-slate-200">
-                  <b.icon className="h-6 w-6 text-brand-primary mb-2" />
-                  <h3 className="font-semibold text-base">{b.title}</h3>
-                  <p className="text-xs text-slate-600 mt-1">{b.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Schools & Institutes (Trusted Institutes) */}
+        {/* 4. School Partners */}
         {cms.institutes.length > 0 && (
-          <section id="schools-institutes" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <h2 className="text-2xl font-bold text-brand-navy text-center mb-6">
-              Trusted Institutes
+          <section id="schools-institutes" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <h2 className="text-3xl font-bold text-brand-navy text-center mb-8">
+              Our School Partners
             </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8">
               {cms.institutes.map((inst) => (
                 <div
                   key={inst.id}
-                  className="flex items-center justify-center gap-2 p-4 rounded-xl bg-brand-surface border border-slate-200 text-sm font-medium text-slate-700 text-center"
+                  title={inst.name}
+                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-full bg-white border border-slate-200 shadow-sm flex flex-col items-center justify-center p-4 text-center hover:shadow-md transition-shadow"
                 >
                   {inst.logoUrl ? (
-                    <img src={inst.logoUrl} alt={inst.name} className="h-5 w-5 object-contain shrink-0" />
+                    <img
+                      src={inst.logoUrl}
+                      alt={inst.name}
+                      className="h-full w-full object-contain"
+                    />
                   ) : (
-                    <Building2 className="h-4 w-4 text-brand-primary shrink-0" />
+                    <>
+                      <Building2 className="h-7 w-7 text-brand-primary mb-1.5 shrink-0" />
+                      <span className="text-xs font-semibold text-slate-700 leading-tight line-clamp-2">
+                        {inst.name}
+                      </span>
+                    </>
                   )}
-                  <span>{inst.name}</span>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* 6. Services */}
+        {/* 5. Services */}
         {cms.services.length > 0 && (
           <section id="services" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-            <h2 className="text-3xl font-bold text-brand-navy mb-8">Our Services</h2>
+            <h2 className="text-3xl font-bold text-brand-navy text-center mb-8">Our Services</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {cms.services.map((service) => (
                 <div

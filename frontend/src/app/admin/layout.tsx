@@ -17,7 +17,7 @@ const ADMIN_NAV: NavItem[] = [
   {
     label: "Catalog",
     children: [
-      { label: "All products/components", href: "/admin/catalog/components" },
+      { label: "All Components", href: "/admin/catalog/components" },
       { label: "Kits and Projects", href: "/admin/catalog/kits" },
       { label: "Categories", href: "/admin/catalog/categories" },
     ],
@@ -31,7 +31,7 @@ const ADMIN_NAV: NavItem[] = [
       { label: "Basic content", href: "/admin/cms/basic" },
       { label: "Payment QR", href: "/admin/cms/payment-qr" },
       { label: "Support policy", href: "/admin/cms/support-policy" },
-      { label: "Trusted institutes", href: "/admin/cms/trusted-institutes" },
+      { label: "School Partners", href: "/admin/cms/trusted-institutes" },
     ],
   },
   { label: "Service Inquiries", href: "/admin/inquiries" },

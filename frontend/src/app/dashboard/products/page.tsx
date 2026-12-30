@@ -127,6 +127,7 @@ function BrowseProductsContent() {
   });
   const [paymentMethod, setPaymentMethod] =
     useState<(typeof PAYMENT_METHODS)[number]["value"]>("ESEWA");
+  const [paymentScreenshot, setPaymentScreenshot] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
   const primaryUrl = (item: ApiProduct) =>
@@ -273,6 +274,16 @@ function BrowseProductsContent() {
           addressLine: shipping.addressLine.trim(),
         }),
       });
+      // Remove any ordered products from the user's cart (route uses :productId)
+      try {
+        await Promise.all(
+          checkoutItems.map((i) =>
+            apiFetch(`/cart/items/${i.productId}`, { method: "DELETE" })
+          )
+        );
+      } catch {
+        // Non-blocking: order is already placed
+      }
       showToast({
         type: "success",
         title: "Order Placed",
@@ -337,6 +348,12 @@ function BrowseProductsContent() {
   };
 
   if (step === "payment") {
+    const isCod = paymentMethod === "COD";
+    const matchedQr =
+      paymentQrs.find((q) => q.method.toUpperCase() === paymentMethod.toUpperCase()) ||
+      paymentQrs[0];
+    const canConfirm = !submitting && (isCod || Boolean(paymentScreenshot));
+
     return (
       <div className="space-y-6 w-full">
         <div className="flex items-center justify-between">
@@ -369,10 +386,91 @@ function BrowseProductsContent() {
               ))}
             </div>
 
+            {!isCod && (
+              <div className="space-y-4 pt-2 border-t border-slate-100">
+                {/* QR Box */}
+                <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-5">
+                  {matchedQr?.qrImageUrl ? (
+                    <img
+                      src={matchedQr.qrImageUrl}
+                      alt={`${paymentMethod} QR Code`}
+                      className="h-56 w-56 object-contain rounded-lg bg-white p-2 border border-slate-200"
+                    />
+                  ) : (
+                    <div className="h-56 w-56 rounded-lg bg-white border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-500 text-center px-4">
+                      QR code not uploaded yet in Admin Payment QR settings.
+                    </div>
+                  )}
+                  <p className="mt-3 text-sm font-bold text-brand-navy">
+                    Scan QR for payment
+                  </p>
+                </div>
+
+                {/* Upload Payment Screenshot Box */}
+                <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-3">
+                  <p className="text-sm font-semibold text-brand-navy">
+                    Upload Payment Screenshot
+                  </p>
+
+                  {paymentScreenshot ? (
+                    <div className="space-y-3">
+                      <img
+                        src={paymentScreenshot}
+                        alt="Payment Screenshot Preview"
+                        className="mx-auto max-h-48 rounded-lg border border-slate-200 object-contain bg-white p-1"
+                      />
+                      <div className="flex items-center justify-center gap-3">
+                        <a
+                          href={paymentScreenshot}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-brand-navy hover:bg-slate-50"
+                        >
+                          View
+                        </a>
+                        <label className="cursor-pointer px-4 py-1.5 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700">
+                          Re-upload
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setPaymentScreenshot(URL.createObjectURL(file));
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="inline-flex cursor-pointer flex-col items-center gap-2 px-6 py-4 rounded-xl bg-white border border-slate-300 hover:border-brand-primary transition-colors">
+                      <span className="text-xs font-semibold text-brand-primary">
+                        Click to upload screenshot
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        PNG, JPG, WebP supported
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setPaymentScreenshot(URL.createObjectURL(file));
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                disabled={submitting}
+                disabled={!canConfirm}
                 onClick={() => void handleConfirmPayment()}
                 className="px-6 py-2.5 rounded-xl bg-brand-amber text-brand-navy font-bold text-sm hover:opacity-90 disabled:opacity-50 min-w-[148px] inline-flex items-center justify-center"
               >
@@ -753,42 +851,49 @@ function BrowseProductsContent() {
                   className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-brand-primary transition-all cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="h-44 rounded-xl bg-slate-50 flex items-center justify-center mb-3 overflow-hidden border border-slate-100">
+                    <div className="h-56 rounded-xl bg-white flex items-center justify-center mb-3 p-2 overflow-hidden border border-slate-100">
                       <ProductImage url={primaryUrl(item)} alt={item.name} />
                     </div>
                     <p className="text-xs uppercase font-semibold text-brand-primary">{item.category.name}</p>
                     <h3 className="font-heading font-semibold text-base text-brand-navy mt-0.5">{item.name}</h3>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-brand-navy">
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex flex-nowrap items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-brand-navy whitespace-nowrap shrink-0">
                       {formatRs(discountedPrice(Number(item.price), Number(item.discountPercent)))}
                     </span>
-                    <button
-                      type="button"
-                      disabled={isAdding || item.stockQuantity <= 0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleAddToCart(item, 1);
-                      }}
-                      className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50 ${
-                        isAdded
-                          ? "bg-emerald-600 text-white"
-                          : "bg-brand-primary text-white hover:bg-blue-700"
-                      }`}
-                    >
-                      {isAdded ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" /> Added
-                        </>
-                      ) : isAdding ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" /> Add
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        disabled={isAdding || item.stockQuantity <= 0}
+                        onClick={() => void handleAddToCart(item, 1)}
+                        className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap disabled:opacity-50 ${
+                          isAdded
+                            ? "bg-emerald-600 text-white"
+                            : "bg-brand-primary text-white hover:bg-blue-700"
+                        }`}
+                      >
+                        {isAdded ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" /> Added
+                          </>
+                        ) : isAdding ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <>
+                            <Plus className="h-3.5 w-3.5" /> Add to Cart
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={item.stockQuantity <= 0}
+                        onClick={() => startOrderFromProduct(item, 1)}
+                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-navy text-white text-[11px] font-semibold whitespace-nowrap hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        Buy Component
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

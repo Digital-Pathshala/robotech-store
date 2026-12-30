@@ -412,9 +412,43 @@ export default function AdminKitsPage() {
                       </span>
                     </td>
                     <td className="text-center whitespace-nowrap">
-                      <button type="button" onClick={() => setDeleteTarget(k)} className="rt-text-action cursor-pointer no-underline whitespace-nowrap" aria-label={`Delete ${k.name}`}>
-                        Delete
-                      </button>
+                      <div className="inline-flex items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            showToast({
+                              type: "success",
+                              title: k.name,
+                              message: `${k.category.name} • ${k.type} • ${formatRs(Number(k.price))}`,
+                            });
+                          }}
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setName(k.name);
+                            setType(k.type as "PROJECT" | "KIT");
+                            setCategoryId(k.category.id);
+                            setKitOverride(String(k.price));
+                            setIsActive(k.isActive);
+                            setMode("add");
+                          }}
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(k)}
+                          className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                          aria-label={`Delete ${k.name}`}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

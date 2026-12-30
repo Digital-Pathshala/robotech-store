@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { WebpImageUploader } from "@/components/WebpImageUploader";
+import { useToast } from "@/components/Toast";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 
 interface CategoryRow {
   id: string;
@@ -12,6 +14,7 @@ interface CategoryRow {
 }
 
 export default function AdminCategoriesPage() {
+  const { showToast } = useToast();
   const [mode, setMode] = useState<"list" | "add">("list");
   const [rows, setRows] = useState<CategoryRow[]>([]);
   const [search, setSearch] = useState("");
@@ -23,6 +26,8 @@ export default function AdminCategoriesPage() {
   const [isActive, setIsActive] = useState(true);
   const [err, setErr] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<CategoryRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCategories = () => {
     apiFetch<{ categories: CategoryRow[] }>("/catalog/categories")
@@ -150,7 +155,7 @@ export default function AdminCategoriesPage() {
               <th>Category</th>
               <th>Slug</th>
               <th>Status</th>
-              <th className="w-20 text-center">Actions</th>
+              <th className="w-44 text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -165,7 +170,42 @@ export default function AdminCategoriesPage() {
                       {c.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="text-center text-slate-600 font-bold tracking-widest">•••</td>
+                  <td className="text-center whitespace-nowrap">
+                    <div className="inline-flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          showToast({
+                            type: "success",
+                            title: c.name,
+                            message: `Slug: ${c.slug} (${c.isActive ? "Active" : "Inactive"})`,
+                          });
+                        }}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                      >
+                        View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setName(c.name);
+                          setSlug(c.slug);
+                          setIsActive(c.isActive);
+                          setMode("add");
+                        }}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(c)}
+                        className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))
             ) : (
@@ -174,6 +214,35 @@ export default function AdminCategoriesPage() {
           </tbody>
         </table>
       </div>
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          label={deleteTarget.name}
+          busy={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              await apiFetch(`/catalog/categories/${deleteTarget.id}`, { method: "DELETE" });
+              setRows((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+              showToast({
+                type: "success",
+                title: "Success",
+                message: `"${deleteTarget.name}" deleted successfully`,
+              });
+              setDeleteTarget(null);
+            } catch (error) {
+              showToast({
+                type: "error",
+                title: "Delete Failed",
+                message: (error as Error).message,
+              });
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

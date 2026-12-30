@@ -73,28 +73,37 @@ export function Toast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed top-5 right-5 z-[100] w-full max-w-sm rounded-xl border bg-white shadow-lg p-4 flex items-start gap-3 page-enter ${
-        isSuccess ? "border-emerald-200" : "border-red-200"
-      }`}
+      className="fixed bottom-5 right-5 z-[100] w-full max-w-sm rounded-2xl border border-slate-200 bg-white shadow-xl px-4 py-3.5 flex items-center gap-3.5 page-enter"
     >
-      <span
-        className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${
-          isSuccess ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"
-        }`}
-      >
-        {isSuccess ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-      </span>
+      <div className="relative h-12 w-12 shrink-0 flex items-center justify-center">
+        <img
+          src="/logo-robotech.webp"
+          alt="Robotech"
+          className="h-11 w-11 object-contain"
+        />
+        <span
+          className={`absolute bottom-0 right-0 h-5 w-5 rounded-full flex items-center justify-center text-white border-2 border-white ${
+            isSuccess ? "bg-emerald-500" : "bg-red-500"
+          }`}
+        >
+          {isSuccess ? (
+            <CheckCircle2 className="h-3.5 w-3.5" />
+          ) : (
+            <AlertCircle className="h-3.5 w-3.5" />
+          )}
+        </span>
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-black">{toast.title}</p>
-        <p className="text-xs font-bold text-black mt-0.5">{toast.message}</p>
+        <p className="text-sm font-bold text-slate-900">{toast.title}</p>
+        <p className="text-sm text-slate-600 mt-0.5 leading-snug">{toast.message}</p>
       </div>
       <button
         type="button"
         onClick={onClose}
         aria-label="Close notification"
-        className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 shrink-0"
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   );

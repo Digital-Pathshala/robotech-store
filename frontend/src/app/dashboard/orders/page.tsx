@@ -164,6 +164,8 @@ function OrdersContent() {
     invoiceNumber: order.invoice?.invoiceNumber,
     createdAt: order.createdAt,
     deliveryDate: null,
+    displayOrderDate: formatDisplayDate(order.createdAt, dateMode),
+    displayDeliveryDate: "-",
     courier: "Robotech-Store",
     status: order.status,
     paymentMethod: order.paymentMethod,

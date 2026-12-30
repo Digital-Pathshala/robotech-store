@@ -9,6 +9,15 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/extension-youtube": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",
     "nepali-date-converter": "^3.4.2",

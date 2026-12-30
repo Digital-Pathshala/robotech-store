@@ -199,17 +199,6 @@ export function DashboardShell({
             <PageCard>{children}</PageCard>
           )}
         </main>
-
-        <footer className="py-4 text-center text-sm text-black mt-auto bg-transparent">
-          <div className="inline-flex items-center justify-center gap-2">
-            <img
-              src="/logo-robotech.webp"
-              alt="Robotech mascot"
-              className="h-[28px] w-auto object-contain shrink-0"
-            />
-            <span>Powered By RobotechLearningCenterNepal</span>
-          </div>
-        </footer>
       </div>
     </div>
   );

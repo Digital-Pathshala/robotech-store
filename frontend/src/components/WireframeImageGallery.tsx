@@ -10,15 +10,16 @@ export function WireframeImageGallery({
   images: string[];
   alt: string;
 }) {
-  const validImages = images.filter(Boolean);
+  const validImages = Array.from(new Set(images.filter(Boolean)));
   const [active, setActive] = useState(validImages[0] || "");
 
   useEffect(() => {
     setActive(validImages[0] || "");
   }, [images.join("|")]);
 
-  const sideThumbs = validImages.slice(0, 2);
-  const bottomThumbs = validImages.slice(2, 5);
+  const showThumbs = validImages.length > 1;
+  const sideThumbs = showThumbs ? validImages.slice(0, 2) : [];
+  const bottomThumbs = showThumbs ? validImages.slice(2, 5) : [];
 
   const renderThumb = (url: string, idx: number) => (
     <button
@@ -38,45 +39,33 @@ export function WireframeImageGallery({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-9 aspect-square rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
+        <div
+          className={`${
+            sideThumbs.length > 0 ? "col-span-9" : "col-span-12"
+          } aspect-square rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden`}
+        >
           {active ? (
             <img src={active} alt={alt} className="h-full w-full object-contain p-2" />
           ) : (
             <Package className="h-16 w-16 text-slate-300" />
           )}
         </div>
-        <div className="col-span-3 grid grid-rows-2 gap-3">
-          {[0, 1].map((i) =>
-            sideThumbs[i] ? (
-              renderThumb(sideThumbs[i], i)
-            ) : (
-              <div
-                key={`side-empty-${i}`}
-                className="rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center"
-              >
-                <Package className="h-6 w-6 text-slate-300" />
-              </div>
-            )
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        {[0, 1, 2].map((i) =>
-          bottomThumbs[i] ? (
-            <div key={`bot-${i}`} className="aspect-[4/3]">
-              {renderThumb(bottomThumbs[i], i + 2)}
-            </div>
-          ) : (
-            <div
-              key={`bot-empty-${i}`}
-              className="aspect-[4/3] rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center"
-            >
-              <Package className="h-6 w-6 text-slate-300" />
-            </div>
-          )
+        {sideThumbs.length > 0 && (
+          <div className={`col-span-3 grid gap-3 ${sideThumbs.length > 1 ? "grid-rows-2" : "grid-rows-1"}`}>
+            {sideThumbs.map((url, i) => renderThumb(url, i))}
+          </div>
         )}
       </div>
+
+      {bottomThumbs.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          {bottomThumbs.map((url, i) => (
+            <div key={`bot-${i}`} className="aspect-[4/3]">
+              {renderThumb(url, i + 2)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

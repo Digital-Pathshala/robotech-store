@@ -3,11 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Cpu } from "lucide-react";
 import { API_URL, saveSession } from "@/lib/auth-client";
 
-const STEP_1_OPTIONS = ["Facebook", "Instagram", "LinkedIn", "YouTube"];
-const STEP_2_OPTIONS = [
+const SOCIAL_MEDIA_OPTIONS = ["Facebook", "Instagram", "LinkedIn", "YouTube"];
+const OTHER_SOURCE_OPTIONS = [
   "Events",
   "Robotics Teacher",
   "Robotech Nepal",
@@ -17,7 +16,7 @@ const STEP_2_OPTIONS = [
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [step, setStep] = useState<0 | 1>(0);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,20 +63,19 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-brand-surface rounded-xl border border-slate-200 shadow-sm p-8">
         <Link href="/" className="flex items-center justify-center gap-2 mb-6">
-          <span className="h-9 w-9 rounded-xl bg-brand-primary text-white flex items-center justify-center">
-            <Cpu className="h-5 w-5" />
-          </span>
+          <img
+            src="/robotech-logo.png"
+            alt="Robotech-Store"
+            className="h-9 w-9 object-contain shrink-0"
+          />
           <span className="font-heading text-xl font-bold text-brand-navy">Robotech-Store</span>
         </Link>
 
         {step === 0 && (
           <>
-            <h1 className="font-heading text-2xl font-bold text-center text-brand-navy mb-1">
+            <h1 className="font-heading text-2xl font-bold text-center text-brand-navy mb-6">
               Register in Robotech-Store
             </h1>
-            <p className="text-sm text-slate-500 text-center mb-6">
-              Create your account to view prices and place orders.
-            </p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -143,65 +141,53 @@ export default function RegisterPage() {
 
         {step === 1 && (
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-lg font-bold">
-                Where did you hear about Robotech-Store?
-              </h2>
-              <span className="text-xs font-semibold text-slate-500">1/2</span>
-            </div>
-            <p className="text-sm text-slate-500 mb-4">Social Media</p>
-            <div className="space-y-2.5 mb-6">
-              {STEP_1_OPTIONS.map((option) => (
-                <label
-                  key={option}
-                  className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-brand-primary"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedSources.includes(option)}
-                    onChange={() => toggleSource(option)}
-                    className="h-4 w-4 accent-brand-primary"
-                  />
-                  <span className="text-sm font-medium">{option}</span>
-                </label>
-              ))}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="px-5 py-2 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:bg-blue-700"
-              >
-                Next &rarr;
-              </button>
-            </div>
-          </div>
-        )}
+            <h2 className="font-heading text-lg font-bold mb-4">
+              Where did you hear about Robotech-Store?
+            </h2>
+            <div className="space-y-5 mb-6">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Social Media
+                </p>
+                <div className="space-y-2.5">
+                  {SOCIAL_MEDIA_OPTIONS.map((option) => (
+                    <label
+                      key={option}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-brand-primary"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedSources.includes(option)}
+                        onChange={() => toggleSource(option)}
+                        className="h-4 w-4 accent-brand-primary"
+                      />
+                      <span className="text-sm font-medium">{option}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
 
-        {step === 2 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-lg font-bold">
-                Where did you hear about Robotech-Store?
-              </h2>
-              <span className="text-xs font-semibold text-slate-500">2/2</span>
-            </div>
-            <p className="text-sm text-slate-500 mb-4">Other Sources</p>
-            <div className="space-y-2.5 mb-6">
-              {STEP_2_OPTIONS.map((option) => (
-                <label
-                  key={option}
-                  className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-brand-primary"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedSources.includes(option)}
-                    onChange={() => toggleSource(option)}
-                    className="h-4 w-4 accent-brand-primary"
-                  />
-                  <span className="text-sm font-medium">{option}</span>
-                </label>
-              ))}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Other Sources
+                </p>
+                <div className="space-y-2.5">
+                  {OTHER_SOURCE_OPTIONS.map((option) => (
+                    <label
+                      key={option}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-brand-primary"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedSources.includes(option)}
+                        onChange={() => toggleSource(option)}
+                        className="h-4 w-4 accent-brand-primary"
+                      />
+                      <span className="text-sm font-medium">{option}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
             </div>
             {error && (
               <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5 mb-4">
@@ -211,7 +197,7 @@ export default function RegisterPage() {
             <div className="flex justify-between">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => setStep(0)}
                 className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium hover:bg-slate-50"
               >
                 &larr; Back
