@@ -35,18 +35,15 @@ export function PartsCalculator({ items }: { items: CalculatorProduct[] }) {
   const discountSaved = subtotal - netTotal;
 
   return (
-    <section id="calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <section id="parts" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="bg-brand-surface rounded-xl border border-slate-200 shadow-sm overflow-hidden grid lg:grid-cols-3">
         <div className="p-6 lg:col-span-2">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-5">
             <Calculator className="h-5 w-5 text-brand-primary" />
             <h2 className="text-2xl font-bold text-brand-navy">
               Live Parts Cost Calculator
             </h2>
           </div>
-          <p className="text-sm text-slate-600 mb-5">
-            Select components and quantities to see your total output calculation live.
-          </p>
 
           <div className="space-y-3">
             {items.map((item) => {
