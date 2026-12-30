@@ -455,7 +455,7 @@ export default function AdminComponentsPage() {
         {saving && (
           <div className="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-[1px] flex items-center justify-center">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-6 py-5 flex items-center gap-3">
-              <Spinner size="md" />
+              <Spinner size="lg" />
               <span className="text-sm font-semibold text-brand-navy">Saving component...</span>
             </div>
           </div>
