@@ -190,7 +190,7 @@ export function Footer({
                 <X className="h-4 w-4" />
               </button>
               <p className="text-sm leading-relaxed text-slate-700 mb-3">
-                Interested in Robotics, Coding, AI, or STEM programs for your school or child? Chat with our team!
+                Are you looking for Robotics, STEAM, Science, IOT Project components/Kits? Chat with our team.
               </p>
               <a
                 href={`https://wa.me/${primaryPhone}`}

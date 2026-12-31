@@ -235,25 +235,8 @@ export default function ProductDetailPage() {
       <Navbar />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 page-enter">
-        {/* Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link href="/" className="hover:text-brand-primary font-medium">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/#store" className="hover:text-brand-primary font-medium">
-              Store
-            </Link>
-            {product && (
-              <>
-                <span>/</span>
-                <span className="text-slate-600">{product.category.name}</span>
-                <span>/</span>
-                <span className="font-semibold text-brand-navy">{product.name}</span>
-              </>
-            )}
-          </div>
+        {/* Top bar */}
+        <div className="flex items-center justify-start">
           <button
             type="button"
             onClick={() => router.back()}
@@ -341,10 +324,10 @@ export default function ProductDetailPage() {
                           setActiveImg(m.url);
                           setImgFailed(false);
                         }}
-                        className={`h-16 w-16 rounded-xl border-2 overflow-hidden shrink-0 bg-white transition-all ${
+                        className={`h-20 w-20 rounded-xl border-2 overflow-hidden shrink-0 bg-white transition-all ${
                           activeImg === m.url
                             ? "border-brand-primary ring-2 ring-brand-primary/20"
-                            : "border-slate-200 hover:border-slate-300"
+                            : "border-slate-300 hover:border-slate-500"
                         }`}
                       >
                         <img
@@ -363,24 +346,17 @@ export default function ProductDetailPage() {
               {/* Details & Purchase Panel */}
               <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-brand-primary text-xs font-bold uppercase tracking-wide">
-                      {product.category.name}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-md border border-slate-200 text-slate-600 text-xs font-semibold">
-                      {product.type}
-                    </span>
-                    {product.sku && (
-                      <span className="text-xs text-slate-400 font-medium">SKU: {product.sku}</span>
-                    )}
-                  </div>
+
 
                   <div>
                     <h1 className="text-3xl sm:text-4xl font-bold text-brand-navy leading-tight">
                       {product.name}
                     </h1>
                     {product.shortDescription && (
-                      <p className="text-slate-600 text-base mt-2">{product.shortDescription}</p>
+                      <div
+                        className="text-slate-600 text-base mt-2 leading-relaxed overflow-hidden [&_strong]:font-bold [&_strong]:text-slate-900 [&_em]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li>p]:inline [&_img]:max-w-[260px] [&_img]:max-h-48 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-2 [&_a]:text-brand-primary [&_a]:underline"
+                        dangerouslySetInnerHTML={{ __html: product.shortDescription }}
+                      />
                     )}
                   </div>
 
@@ -393,8 +369,8 @@ export default function ProductDetailPage() {
                       </span>
                     ) : discount > 0 ? (
                       <>
-                        <span className="text-base text-slate-400 line-through">{formatRs(price)}</span>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">
+                        <span className="text-lg font-medium text-slate-900 line-through">{formatRs(price)}</span>
+                        <span className="px-2.5 py-1 rounded-md bg-amber-200 text-black text-sm font-bold">
                           Save {formatRs(price - regularNetPrice)} ({discount}%)
                         </span>
                       </>
@@ -565,21 +541,21 @@ export default function ProductDetailPage() {
                 </div>
 
                 {/* Delivery & Trust Strip */}
-                <div className="grid sm:grid-cols-2 gap-3 pt-5 border-t border-slate-100 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-brand-primary shrink-0" />
+                <div className="grid sm:grid-cols-2 gap-3.5 pt-5 border-t border-slate-200 text-sm font-medium text-slate-900">
+                  <div className="flex items-center gap-2.5">
+                    <Truck className="h-5 w-5 text-brand-primary shrink-0" />
                     <span>Delivery available all over Nepal</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-brand-primary shrink-0" />
+                  <div className="flex items-center gap-2.5">
+                    <CreditCard className="h-5 w-5 text-brand-primary shrink-0" />
                     <span>eSewa, Khalti, Bank &amp; Cash on Delivery</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-brand-primary shrink-0" />
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="h-5 w-5 text-brand-primary shrink-0" />
                     <span>Downloadable PDF &amp; Excel VAT invoice</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-brand-primary shrink-0" />
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="h-5 w-5 text-brand-primary shrink-0" />
                     <span>Tested quality by Robotech Nepal</span>
                   </div>
                 </div>
@@ -592,9 +568,10 @@ export default function ProductDetailPage() {
                 {product.description && (
                   <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-2">
                     <h2 className="text-xl font-bold text-brand-navy">Product Description</h2>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                      {product.description}
-                    </p>
+                    <div
+                      className="text-sm text-slate-700 leading-relaxed space-y-2 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-brand-navy [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-2.5 [&_h3]:mb-1 [&_p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-slate-900 [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1 [&_li>p]:inline [&_a]:text-brand-primary [&_a]:underline [&_img]:max-w-md [&_img]:max-h-80 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600"
+                      dangerouslySetInnerHTML={{ __html: product.description }}
+                    />
                   </section>
                 )}
 
@@ -674,14 +651,14 @@ export default function ProductDetailPage() {
                         className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-brand-primary transition-all flex flex-col justify-between"
                       >
                         <div>
-                          <div className="h-32 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden mb-3">
+                          <div className="h-48 rounded-xl bg-white border border-slate-100 flex items-center justify-center overflow-hidden mb-3">
                             {thumb ? (
                               <img
                                 src={thumb}
                                 alt={item.name}
                                 loading="lazy"
                                 decoding="async"
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain p-2"
                               />
                             ) : (
                               <Package className="h-8 w-8 text-brand-primary/60" />

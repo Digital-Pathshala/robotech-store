@@ -87,6 +87,7 @@ export default function LandingPage() {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [cms, setCms] = useState<CmsOverviewPayload>({
@@ -119,6 +120,8 @@ export default function LandingPage() {
         institutes: (cmsRes.institutes ?? []).filter((i) => i.isActive),
         services: (cmsRes.services ?? []).filter((s) => s.isActive),
       });
+    }).finally(() => {
+      setLoadingProducts(false);
     });
   }, []);
 
@@ -211,7 +214,7 @@ export default function LandingPage() {
         </section>
 
         {/* 2. Robotics kits (Shop the Store) */}
-        {products.length > 0 && (
+        {(loadingProducts || products.length > 0) && (
           <section id="robotics-kits" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
             <div id="store" className="scroll-mt-20">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -220,7 +223,8 @@ export default function LandingPage() {
                       Shop Components
                     </h2>
                   </Link>
-                  <div className="flex flex-wrap items-center gap-3">
+                  {!loadingProducts && (
+                    <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center bg-white rounded-xl px-3 py-1.5 border border-slate-400 focus-within:border-black">
                       <Search className="h-4 w-4 text-black mr-2 shrink-0" />
                       <input
@@ -259,8 +263,36 @@ export default function LandingPage() {
                     ))}
                     </div>
                   </div>
+                  )}
                 </div>
 
+                {loadingProducts ? (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-center gap-3 py-6 text-slate-600">
+                      <span className="h-6 w-6 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
+                      <span className="text-sm font-medium">Loading components...</span>
+                    </div>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="bg-brand-surface rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between animate-pulse"
+                        >
+                          <div>
+                            <div className="h-44 rounded-xl bg-slate-100 mb-4" />
+                            <div className="h-3 w-20 rounded bg-slate-100 mb-2" />
+                            <div className="h-5 w-3/4 rounded bg-slate-200 mb-2" />
+                            <div className="h-3 w-full rounded bg-slate-100 mb-1" />
+                            <div className="h-3 w-2/3 rounded bg-slate-100" />
+                          </div>
+                          <div className="mt-4 pt-4 border-t border-slate-100">
+                            <div className="h-9 w-full rounded-xl bg-slate-100" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {filteredProducts.map((item) => {
                     const price = Number(item.price);
@@ -315,58 +347,67 @@ export default function LandingPage() {
                         </div>
 
                         <div className="mt-4 pt-4 border-t border-slate-100 flex flex-nowrap items-center justify-between gap-2">
-                          {isLoggedIn && (
-                            <div className="flex flex-col leading-tight shrink-0">
-                              <span className="text-base font-bold text-brand-navy whitespace-nowrap">
-                                {formatRs(discountedPrice(price, discountPercent))}
-                              </span>
-                              {discountPercent > 0 && (
-                                <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">
-                                  {formatRs(price)}
+                          {isLoggedIn ? (
+                            <>
+                              <div className="flex flex-col leading-tight shrink-0">
+                                <span className="text-base font-bold text-brand-navy whitespace-nowrap">
+                                  {formatRs(discountedPrice(price, discountPercent))}
                                 </span>
-                              )}
+                                {discountPercent > 0 && (
+                                  <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">
+                                    {formatRs(price)}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  disabled={addingId === item.id || item.stockQuantity <= 0}
+                                  onClick={() => void handleAddToCart(item.id, item.name)}
+                                  className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
+                                    addedId === item.id
+                                      ? "bg-emerald-600 text-white"
+                                      : "bg-brand-primary text-white hover:bg-blue-700"
+                                  }`}
+                                >
+                                  {addedId === item.id ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5" /> Added
+                                    </>
+                                  ) : addingId === item.id ? (
+                                    "Adding..."
+                                  ) : (
+                                    <>
+                                      <Plus className="h-3.5 w-3.5" /> Add to Cart
+                                    </>
+                                  )}
+                                </button>
+                                <Link
+                                  href={`/products/${item.slug}`}
+                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand-navy bg-brand-navy text-white text-[11px] font-semibold whitespace-nowrap hover:bg-slate-800 transition-colors"
+                                >
+                                  Buy Component
+                                </Link>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="w-full" onClick={(e) => e.stopPropagation()}>
+                              <Link
+                                href="/login"
+                                className="w-full inline-flex items-center justify-center px-3 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
+                              >
+                                Login to see price
+                              </Link>
                             </div>
                           )}
-                          <div className={`flex items-center gap-1.5 shrink-0 ${isLoggedIn ? "" : "w-full"}`} onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              disabled={addingId === item.id || item.stockQuantity <= 0}
-                              onClick={() => void handleAddToCart(item.id, item.name)}
-                              className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50 ${
-                                isLoggedIn ? "" : "flex-1"
-                              } ${
-                                addedId === item.id
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-brand-primary text-white hover:bg-blue-700"
-                              }`}
-                            >
-                              {addedId === item.id ? (
-                                <>
-                                  <Check className="h-3.5 w-3.5" /> Added
-                                </>
-                              ) : addingId === item.id ? (
-                                "Adding..."
-                              ) : (
-                                <>
-                                  <Plus className="h-3.5 w-3.5" /> Add to Cart
-                                </>
-                              )}
-                            </button>
-                            <Link
-                              href={`/products/${item.slug}`}
-                              className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-brand-navy bg-brand-navy text-white text-[11px] font-semibold whitespace-nowrap hover:bg-slate-800 transition-colors ${
-                                isLoggedIn ? "" : "flex-1"
-                              }`}
-                            >
-                              Buy Component
-                            </Link>
-                          </div>
                         </div>
                       </div>
                     );
                   })}
                 </div>
+                )}
 
+                {!loadingProducts && (
                 <div className="mt-8 text-center">
                   <Link
                     href="/dashboard/products"
@@ -375,6 +416,7 @@ export default function LandingPage() {
                     View More Components <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
+                )}
               </div>
           </section>
         )}
