@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Cpu, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { API_URL, saveSession } from "@/lib/auth-client";
 
 interface QuizChallenge {
@@ -58,40 +58,39 @@ export default function LoginPage() {
     <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-brand-surface rounded-xl border border-slate-200 shadow-sm p-8">
         <Link href="/" className="flex items-center justify-center gap-2 mb-6">
-          <span className="h-9 w-9 rounded-xl bg-brand-primary text-white flex items-center justify-center">
-            <Cpu className="h-5 w-5" />
-          </span>
+          <img
+            src="/robotechstore-logo.png"
+            alt="Robotech-Store"
+            className="h-9 w-9 object-contain shrink-0"
+          />
           <span className="font-heading text-xl font-bold text-brand-navy">Robotech-Store</span>
         </Link>
 
-        <h1 className="font-heading text-2xl font-bold text-center text-brand-navy mb-1">
+        <h1 className="font-heading text-2xl font-bold text-center text-brand-navy mb-6">
           Login
         </h1>
-        <p className="text-sm text-slate-500 text-center mb-6">
-          Sign in to access your Customer or Admin dashboard.
-        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-sm font-medium text-black mb-1">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-primary"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-black placeholder:text-black outline-none focus:border-brand-primary"
               placeholder="you@school.edu.np"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <label className="block text-sm font-medium text-black mb-1">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-primary"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-black placeholder:text-black outline-none focus:border-brand-primary"
               placeholder="Enter password"
             />
           </div>
@@ -137,7 +136,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="text-sm text-center text-slate-600 mt-5">
+        <p className="text-sm text-center text-black mt-5">
           Don&apos;t have an account?{" "}
           <Link href="/register" className="text-brand-primary font-semibold hover:underline">
             Register

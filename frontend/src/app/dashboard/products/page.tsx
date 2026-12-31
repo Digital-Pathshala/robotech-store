@@ -6,11 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
+  Maximize2,
   Minus,
   Package,
   Plus,
   Search,
   ShoppingCart,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import { discountedPrice, formatRs } from "@/lib/catalog-data";
 import { getSessionUser } from "@/lib/auth-client";
@@ -82,7 +85,7 @@ type Step = "list" | "detail" | "shipping" | "payment";
 function ProductImage({
   url,
   alt,
-  className = "h-full w-full object-cover",
+  className = "h-full w-full object-contain",
 }: {
   url?: string;
   alt: string;
@@ -113,6 +116,7 @@ function BrowseProductsContent() {
 
   const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null);
   const [activeImageUrl, setActiveImageUrl] = useState("");
+  const [zoomedImage, setZoomedImage] = useState<{ url: string; alt: string } | null>(null);
   const [qty, setQty] = useState(1);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -165,8 +169,29 @@ function BrowseProductsContent() {
         const stepParam = searchParams.get("step");
         const prodIdParam = searchParams.get("productId");
         const qtyParam = Math.max(1, Number(searchParams.get("qty")) || 1);
+        const itemsParam = searchParams.get("items");
 
-        if (stepParam === "shipping" && prodIdParam) {
+        if (stepParam === "shipping" && itemsParam) {
+          const parsedItems: CheckoutItem[] = [];
+          for (const pair of itemsParam.split(",")) {
+            const [pid, rawQty] = pair.split(":");
+            const matched = prodRes.products.find((p) => p.id === pid);
+            if (!matched) continue;
+            parsedItems.push({
+              productId: matched.id,
+              name: matched.name,
+              category: matched.category.name,
+              imageUrl: primaryUrl(matched),
+              quantity: Math.max(1, Number(rawQty) || 1),
+              unitPrice: Number(matched.price),
+              discountPercent: Number(matched.discountPercent),
+            });
+          }
+          if (parsedItems.length > 0) {
+            setCheckoutItems(parsedItems);
+            setStep("shipping");
+          }
+        } else if (stepParam === "shipping" && prodIdParam) {
           const matched = prodRes.products.find((p) => p.id === prodIdParam);
           if (matched) {
             setCheckoutItems([
@@ -391,11 +416,28 @@ function BrowseProductsContent() {
                 {/* QR Box */}
                 <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-5">
                   {matchedQr?.qrImageUrl ? (
-                    <img
-                      src={matchedQr.qrImageUrl}
-                      alt={`${paymentMethod} QR Code`}
-                      className="h-56 w-56 object-contain rounded-lg bg-white p-2 border border-slate-200"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomedImage({
+                          url: matchedQr.qrImageUrl,
+                          alt: `${paymentMethod} QR Code`,
+                        })
+                      }
+                      className="group relative cursor-zoom-in rounded-lg bg-white p-2 border border-slate-200"
+                      aria-label={`Enlarge ${paymentMethod} QR Code`}
+                    >
+                      <img
+                        src={matchedQr.qrImageUrl}
+                        alt={`${paymentMethod} QR Code`}
+                        className="max-h-72 max-w-[300px] w-auto h-auto object-contain rounded"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/0 group-hover:bg-black/25 transition-colors">
+                        <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center justify-center h-12 w-12 rounded-xl bg-brand-navy/90 text-white shadow-lg">
+                          <Maximize2 className="h-6 w-6" />
+                        </span>
+                      </span>
+                    </button>
                   ) : (
                     <div className="h-56 w-56 rounded-lg bg-white border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-500 text-center px-4">
                       QR code not uploaded yet in Admin Payment QR settings.
@@ -506,6 +548,32 @@ function BrowseProductsContent() {
             </div>
           </div>
         </div>
+
+        {zoomedImage && (
+          <div
+            className="fixed inset-0 !mt-0 z-[9999] bg-black/75 flex items-center justify-center p-4"
+            onClick={() => setZoomedImage(null)}
+          >
+            <div
+              className="relative bg-white rounded-2xl p-4 max-w-2xl w-full max-h-[90vh] flex flex-col items-center justify-center shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setZoomedImage(null)}
+                className="absolute top-3 right-3 h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 text-brand-navy flex items-center justify-center"
+                aria-label="Close zoomed image"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <img
+                src={zoomedImage.url}
+                alt={zoomedImage.alt}
+                className="max-h-[80vh] w-auto max-w-full object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -652,13 +720,23 @@ function BrowseProductsContent() {
                 </button>
               ))}
             </div>
-            <div className="flex-1 aspect-square rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
+            <button
+              type="button"
+              onClick={() => displayImg && setZoomedImage({ url: displayImg, alt: selectedProduct.name })}
+              className="group relative flex-1 aspect-square rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden cursor-zoom-in"
+              aria-label={`Zoom ${selectedProduct.name}`}
+            >
               <ProductImage
                 url={displayImg}
                 alt={selectedProduct.name}
                 className="h-full w-full object-contain p-3"
               />
-            </div>
+              {displayImg && (
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-lg bg-brand-navy/80 px-2.5 py-1.5 text-xs font-medium text-white opacity-90 group-hover:opacity-100 transition-opacity">
+                  <ZoomIn className="h-3.5 w-3.5" /> Zoom
+                </span>
+              )}
+            </button>
           </div>
 
           {/* Info & actions */}
@@ -747,13 +825,23 @@ function BrowseProductsContent() {
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm text-center space-y-2">
               <h3 className="font-bold text-brand-navy text-sm">QR Code</h3>
               {activeQr ? (
-                <img
-                  src={activeQr}
-                  alt="Payment QR"
-                  className="h-32 w-32 mx-auto object-contain border border-slate-200 rounded-lg p-1"
-                />
+                <button
+                  type="button"
+                  onClick={() => setZoomedImage({ url: activeQr, alt: "Payment QR Code" })}
+                  className="group relative block w-full cursor-zoom-in"
+                  aria-label="Enlarge Payment QR Code"
+                >
+                  <img
+                    src={activeQr}
+                    alt="Payment QR"
+                    className="w-full max-w-[260px] max-h-72 h-auto mx-auto object-contain border border-slate-200 rounded-lg p-1.5 bg-white"
+                  />
+                  <span className="mt-2 inline-flex items-center justify-center gap-1 text-xs font-semibold text-brand-primary group-hover:underline">
+                    <ZoomIn className="h-3.5 w-3.5" /> Click to enlarge &amp; scan
+                  </span>
+                </button>
               ) : (
-                <div className="h-32 w-32 mx-auto border border-dashed border-slate-300 rounded-lg flex items-center justify-center text-xs text-slate-400">
+                <div className="h-44 w-full border border-dashed border-slate-300 rounded-lg flex items-center justify-center text-xs text-slate-400">
                   QR Code
                 </div>
               )}
@@ -768,6 +856,32 @@ function BrowseProductsContent() {
             {selectedProduct.description || selectedProduct.shortDescription || "No description available."}
           </p>
         </div>
+
+        {zoomedImage && (
+          <div
+            className="fixed inset-0 !mt-0 z-[9999] bg-black/75 flex items-center justify-center p-4"
+            onClick={() => setZoomedImage(null)}
+          >
+            <div
+              className="relative bg-white rounded-2xl p-4 max-w-2xl w-full max-h-[90vh] flex flex-col items-center justify-center shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setZoomedImage(null)}
+                className="absolute top-3 right-3 h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 text-brand-navy flex items-center justify-center"
+                aria-label="Close zoomed image"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <img
+                src={zoomedImage.url}
+                alt={zoomedImage.alt}
+                className="max-h-[80vh] w-auto max-w-full object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        )}
 
         {/* You may like other components */}
         {related.length > 0 && (
@@ -844,6 +958,8 @@ function BrowseProductsContent() {
             {visibleProducts.map((item) => {
               const isAdding = addingId === item.id;
               const isAdded = addedId === item.id;
+              const price = Number(item.price);
+              const discountPercent = Number(item.discountPercent);
               return (
                 <div
                   key={item.id}
@@ -851,17 +967,29 @@ function BrowseProductsContent() {
                   className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-brand-primary transition-all cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="h-56 rounded-xl bg-white flex items-center justify-center mb-3 p-2 overflow-hidden border border-slate-100">
+                    <div className="relative h-56 rounded-xl bg-white flex items-center justify-center mb-3 p-2 overflow-hidden border border-slate-100">
                       <ProductImage url={primaryUrl(item)} alt={item.name} />
+                      {discountPercent > 0 && (
+                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-brand-navy text-white text-[11px] font-semibold">
+                          -{discountPercent}%
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs uppercase font-semibold text-brand-primary">{item.category.name}</p>
                     <h3 className="font-heading font-semibold text-base text-brand-navy mt-0.5">{item.name}</h3>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 flex flex-nowrap items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-brand-navy whitespace-nowrap shrink-0">
-                      {formatRs(discountedPrice(Number(item.price), Number(item.discountPercent)))}
-                    </span>
+                    <div className="flex flex-col leading-tight shrink-0">
+                      <span className="font-bold text-sm text-brand-navy whitespace-nowrap">
+                        {formatRs(discountedPrice(price, discountPercent))}
+                      </span>
+                      {discountPercent > 0 && (
+                        <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">
+                          {formatRs(price)}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"

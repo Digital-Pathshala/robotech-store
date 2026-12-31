@@ -205,8 +205,8 @@ export default function LandingPage() {
 
             <div className="flex items-center justify-center">
               <img
-                src="/robotechstore-logo.png"
-                alt="Robotech Store"
+                src="/Young STEM Team Building a Robot.png"
+                alt="Young STEM Team Building a Robot"
                 className="w-full max-w-sm lg:max-w-md h-auto object-contain"
               />
             </div>

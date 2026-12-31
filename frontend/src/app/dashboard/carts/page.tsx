@@ -75,6 +75,7 @@ function CartsContent() {
   const [editItem, setEditItem] = useState<CartLine | null>(null);
   const [editQty, setEditQty] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<CartLine | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const loadCart = () => {
@@ -103,6 +104,33 @@ function CartsContent() {
       return matchSearch && matchStatus && matchDate;
     });
   }, [cart.items, search, statusFilter, dateFilter]);
+
+  const allSelected =
+    filteredItems.length > 0 && filteredItems.every((i) => selectedIds.includes(i.id));
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredItems.map((i) => i.id));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]
+    );
+  };
+
+  const handleOrderSelected = () => {
+    const itemsToOrder =
+      selectedIds.length > 0
+        ? cart.items.filter((i) => selectedIds.includes(i.id))
+        : filteredItems;
+    if (itemsToOrder.length === 0) return;
+    const query = itemsToOrder.map((i) => `${i.productId}:${i.quantity}`).join(",");
+    router.push(`/dashboard/products?step=shipping&items=${encodeURIComponent(query)}`);
+  };
 
   const handleUpdateQty = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,12 +319,32 @@ function CartsContent() {
           onChange={(e) => setDateFilter(e.target.value)}
           className="rt-input"
         />
+        {filteredItems.length > 0 && (
+          <button
+            type="button"
+            onClick={handleOrderSelected}
+            className="ml-auto px-5 py-2 rounded-lg bg-brand-amber text-brand-navy text-sm font-bold hover:opacity-90 whitespace-nowrap"
+          >
+            {selectedIds.length > 0
+              ? `Order Selected (${selectedIds.length})`
+              : "Order All"}
+          </button>
+        )}
       </div>
 
       <div className="rt-table-wrap">
         <table className="rt-table min-w-[1050px]">
           <thead>
             <tr>
+              <th className="w-10 text-center">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                  className="h-4 w-4 accent-brand-primary cursor-pointer"
+                  aria-label="Select all cart items"
+                />
+              </th>
               <th className="w-14">S.N</th>
               <th>Items</th>
               <th>Image</th>
@@ -312,13 +360,22 @@ function CartsContent() {
           <tbody>
             {!loaded ? (
               <tr>
-                <td colSpan={10} className="py-12 text-center">
+                <td colSpan={11} className="py-12 text-center">
                   <Spinner size="lg" />
                 </td>
               </tr>
             ) : filteredItems.length > 0 ? (
               filteredItems.map((item, idx) => (
                 <tr key={item.id}>
+                  <td className="text-center">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => toggleSelect(item.id)}
+                      className="h-4 w-4 accent-brand-primary cursor-pointer"
+                      aria-label={`Select ${item.productName}`}
+                    />
+                  </td>
                   <td className="font-medium text-slate-700">{idx + 1}</td>
                   <td className="font-semibold text-brand-navy">{item.productName}</td>
                   <td>
@@ -382,7 +439,7 @@ function CartsContent() {
               ))
             ) : (
               <tr>
-                <td colSpan={10} className="py-10 text-center text-sm text-slate-400">
+                <td colSpan={11} className="py-10 text-center text-sm text-slate-400">
                   No cart items found.
                 </td>
               </tr>

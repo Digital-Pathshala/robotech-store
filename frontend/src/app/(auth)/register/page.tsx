@@ -64,7 +64,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md bg-brand-surface rounded-xl border border-slate-200 shadow-sm p-8">
         <Link href="/" className="flex items-center justify-center gap-2 mb-6">
           <img
-            src="/robotech-logo.png"
+            src="/robotechstore-logo.png"
             alt="Robotech-Store"
             className="h-9 w-9 object-contain shrink-0"
           />
@@ -85,34 +85,34 @@ export default function RegisterPage() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <label className="block text-sm font-medium text-black mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-primary"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-black placeholder:text-black outline-none focus:border-brand-primary"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-black mb-1">Email</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-primary"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-black placeholder:text-black outline-none focus:border-brand-primary"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <label className="block text-sm font-medium text-black mb-1">Password</label>
                 <input
                   type="password"
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-primary"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-black placeholder:text-black outline-none focus:border-brand-primary"
                   placeholder="Minimum 8 characters"
                 />
               </div>
@@ -130,7 +130,7 @@ export default function RegisterPage() {
                 Register
               </button>
             </form>
-            <p className="text-sm text-center text-slate-600 mt-5">
+            <p className="text-sm text-center text-black mt-5">
               Already have an account?{" "}
               <Link href="/login" className="text-brand-primary font-semibold hover:underline">
                 Login
@@ -141,12 +141,12 @@ export default function RegisterPage() {
 
         {step === 1 && (
           <div>
-            <h2 className="font-heading text-lg font-bold mb-4">
+            <h2 className="font-heading text-lg font-bold text-black mb-4">
               Where did you hear about Robotech-Store?
             </h2>
             <div className="space-y-5 mb-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-black mb-2">
                   Social Media
                 </p>
                 <div className="space-y-2.5">
@@ -161,14 +161,14 @@ export default function RegisterPage() {
                         onChange={() => toggleSource(option)}
                         className="h-4 w-4 accent-brand-primary"
                       />
-                      <span className="text-sm font-medium">{option}</span>
+                      <span className="text-sm font-medium text-black">{option}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-black mb-2">
                   Other Sources
                 </p>
                 <div className="space-y-2.5">
@@ -183,7 +183,7 @@ export default function RegisterPage() {
                         onChange={() => toggleSource(option)}
                         className="h-4 w-4 accent-brand-primary"
                       />
-                      <span className="text-sm font-medium">{option}</span>
+                      <span className="text-sm font-medium text-black">{option}</span>
                     </label>
                   ))}
                 </div>
@@ -198,7 +198,7 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => setStep(0)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-black hover:bg-slate-50"
               >
                 &larr; Back
               </button>
