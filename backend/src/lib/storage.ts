@@ -8,19 +8,20 @@ export interface StorageUploadResult {
 }
 
 export class StorageService {
-  private readonly allowedFolders = new Set([
-    "components",
-    "categories",
-    "qr",
-    "social",
-    "institutes",
-    "avatars",
-    "general",
+  private readonly allowedFolders = new Map<string, string>([
+    ["components", "components"],
+    ["categories", "categories"],
+    ["qr", "qr"],
+    ["social", "social"],
+    ["institutes", "institutes"],
+    ["avatars", "avatars"],
+    ["paymentscreenshots", "paymentScreenshots"],
+    ["general", "general"],
   ]);
 
   public sanitizeFolder(folder?: string): string {
     const cleaned = (folder || "general").trim().toLowerCase();
-    return this.allowedFolders.has(cleaned) ? cleaned : "general";
+    return this.allowedFolders.get(cleaned) ?? "general";
   }
 
   public buildObjectPath(originalname: string, folder?: string): string {

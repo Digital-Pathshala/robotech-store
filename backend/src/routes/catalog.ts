@@ -61,7 +61,7 @@ export class CatalogController {
   });
 
   private readonly productPatchSchema = this.productSchema
-    .omit({ bulkPrices: true, bundleItems: true, imageUrls: true })
+    .omit({ bundleItems: true })
     .partial();
 
   constructor() {
@@ -82,7 +82,7 @@ export class CatalogController {
 
     this.router.post(
       "/upload/webp",
-      authService.requireAdmin,
+      authService.requireAuth,
       uploadService.webpImageUpload.single("file"),
       this.uploadWebp
     );
@@ -254,10 +254,37 @@ export class CatalogController {
       res.status(404).json({ error: "Product not found" });
       return;
     }
+    const { imageUrls, bulkPrices, ...restData } = parsed.data;
     const product = await prisma.product.update({
       where: { id: req.params.id },
-      data: parsed.data,
-      include: { category: true, bulkPrices: true, bundleComponents: true },
+      data: {
+        ...restData,
+        ...(imageUrls !== undefined
+          ? {
+              media: {
+                deleteMany: {},
+                create: imageUrls.map((url, idx) => ({
+                  url,
+                  isPrimary: idx === 0,
+                  sortOrder: idx,
+                })),
+              },
+            }
+          : {}),
+        ...(bulkPrices !== undefined
+          ? {
+              bulkPrices: {
+                deleteMany: {},
+                create: bulkPrices.map((t) => ({
+                  minQty: t.minQty,
+                  maxQty: t.maxQty ?? null,
+                  unitPrice: t.unitPrice,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: { category: true, media: { orderBy: { sortOrder: "asc" } }, bulkPrices: true, bundleComponents: true },
     });
     res.json({ product });
   };
@@ -277,29 +304,8 @@ export class CatalogController {
       res.json({ ok: true, deactivated: true, product });
       return;
     }
-    await trashService.moveToTrash({
-      entityType: "product",
-      entityId: existing.id,
-      label: existing.name,
-      payload: {
-        categoryId: existing.categoryId,
-        name: existing.name,
-        slug: existing.slug,
-        sku: existing.sku,
-        type: existing.type,
-        shortDescription: existing.shortDescription,
-        description: existing.description,
-        price: Number(existing.price),
-        discountPercent: Number(existing.discountPercent),
-        stockQuantity: existing.stockQuantity,
-        isBestseller: existing.isBestseller,
-        isNew: existing.isNew,
-        isPopular: existing.isPopular,
-        isActive: existing.isActive,
-      },
-    });
     await prisma.product.delete({ where: { id: req.params.id } });
-    res.json({ ok: true, deleted: true, trashed: true });
+    res.json({ ok: true, deleted: true });
   };
 
   private uploadWebp = async (req: Request, res: Response): Promise<void> => {
@@ -316,11 +322,17 @@ export class CatalogController {
 
     try {
       const folder = typeof req.body?.folder === "string" ? req.body.folder : "general";
+      const safeFolder = storageService.sanitizeFolder(folder);
+      const user = (req as Request & { user?: { role?: string } }).user;
+      if (safeFolder !== "paymentScreenshots" && user?.role !== "ADMIN") {
+        res.status(403).json({ error: "Admin access required" });
+        return;
+      }
       const { buffer: webpBuffer, originalFormat } = await uploadService.convertBufferToWebp(
         req.file.buffer,
-        folder
+        safeFolder
       );
-      const uploaded = await storageService.uploadWebp(webpBuffer, req.file.originalname, folder);
+      const uploaded = await storageService.uploadWebp(webpBuffer, req.file.originalname, safeFolder);
       res.status(201).json({
         ok: true,
         filename: req.file.originalname,

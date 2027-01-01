@@ -38,6 +38,7 @@ export class OrderController {
     addressLine: z.string().min(3),
     city: z.string().optional(),
     deliveryNotes: z.string().optional(),
+    paymentScreenshotUrl: z.string().optional(),
   });
 
   private readonly orderUpdateSchema = z.object({
@@ -128,6 +129,13 @@ export class OrderController {
     const orders = await prisma.order.findMany({
       where: isAdmin ? undefined : { userId: req.user!.sub },
       include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            avatarUrl: true,
+          },
+        },
         items: {
           include: {
             product: {
@@ -198,6 +206,7 @@ export class OrderController {
             method: parsed.data.paymentMethod,
             amount: totals.grandTotal,
             status: "PENDING",
+            transactionId: parsed.data.paymentScreenshotUrl?.trim() || null,
           },
         },
         invoice: {
@@ -207,6 +216,13 @@ export class OrderController {
         },
       },
       include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            avatarUrl: true,
+          },
+        },
         items: {
           include: {
             product: {
@@ -258,6 +274,13 @@ export class OrderController {
       where: { id: existing.id },
       data: parsed.data,
       include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            avatarUrl: true,
+          },
+        },
         items: {
           include: {
             product: {
