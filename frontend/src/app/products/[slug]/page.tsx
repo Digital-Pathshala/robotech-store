@@ -101,6 +101,11 @@ export default function ProductDetailPage() {
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    setIsLoggedIn(Boolean(getSessionUser()));
+  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -370,239 +375,254 @@ export default function ProductDetailPage() {
                     <h1 className="text-3xl sm:text-4xl font-bold text-brand-navy leading-tight">
                       {product.name}
                     </h1>
-                    {product.shortDescription && (
+                    {isLoggedIn && product.shortDescription && (
                       <div
-                        className="text-slate-600 text-base mt-2 leading-relaxed overflow-hidden [&_strong]:font-bold [&_strong]:text-slate-900 [&_em]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li>p]:inline [&_img]:max-w-[260px] [&_img]:max-h-48 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-2 [&_a]:text-brand-primary [&_a]:underline"
+                        className="text-black text-base mt-2 leading-relaxed overflow-hidden [&_strong]:font-bold [&_strong]:text-black [&_em]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li>p]:inline [&_img]:max-w-[260px] [&_img]:max-h-48 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-2 [&_a]:text-brand-primary [&_a]:underline"
                         dangerouslySetInnerHTML={{ __html: product.shortDescription }}
                       />
                     )}
                   </div>
 
-                  {/* Price Block */}
-                  <div className="p-4 rounded-xl bg-brand-bg border border-slate-200 flex flex-wrap items-baseline gap-3">
-                    <span className="text-3xl font-bold text-brand-navy">{formatRs(effectiveUnitPrice)}</span>
-                    {matchedTier ? (
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">
-                        Bulk price applied
-                      </span>
-                    ) : discount > 0 ? (
-                      <>
-                        <span className="text-lg font-medium text-slate-900 line-through">{formatRs(price)}</span>
-                        <span className="px-2.5 py-1 rounded-md bg-amber-200 text-black text-sm font-bold">
-                          Save {formatRs(price - regularNetPrice)} ({discount}%)
-                        </span>
-                      </>
-                    ) : null}
-                  </div>
+                  {isLoggedIn ? (
+                    <>
+                      {/* Price Block */}
+                      <div className="p-4 rounded-xl bg-brand-bg border border-slate-200 flex flex-wrap items-baseline gap-3">
+                        <span className="text-3xl font-bold text-brand-navy">{formatRs(effectiveUnitPrice)}</span>
+                        {matchedTier ? (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">
+                            Bulk price applied
+                          </span>
+                        ) : discount > 0 ? (
+                          <>
+                            <span className="text-lg font-medium text-slate-900 line-through">{formatRs(price)}</span>
+                            <span className="px-2.5 py-1 rounded-md bg-amber-200 text-black text-sm font-bold">
+                              Save {formatRs(price - regularNetPrice)} ({discount}%)
+                            </span>
+                          </>
+                        ) : null}
+                      </div>
 
-                  {/* Compact Interactive Bulk Pricing Tiers */}
-                  {sortedTiers.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                      <div className="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                        <span className="text-xs font-bold text-brand-navy">Bulk Quantity Pricing</span>
-                        <span className="text-[11px] text-amber-800 font-medium">Click a tier to apply</span>
+                      {/* Compact Interactive Bulk Pricing Tiers */}
+                      {sortedTiers.length > 0 && (
+                        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                          <div className="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                            <span className="text-xs font-bold text-brand-navy">Bulk Quantity Pricing</span>
+                            <span className="text-[11px] text-amber-800 font-medium">Click a tier to apply</span>
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {sortedTiers.map((tier) => {
+                              const tierNet = discountedPrice(Number(tier.unitPrice), discount);
+                              const isActive = matchedTier?.id === tier.id;
+                              const savePerUnit = Math.max(0, regularNetPrice - tierNet);
+                              return (
+                                <button
+                                  key={tier.id}
+                                  type="button"
+                                  onClick={() => setQuantityValue(tier.minQty)}
+                                  className={`w-full px-3.5 py-2 flex items-center justify-between text-left text-xs transition-colors ${
+                                    isActive
+                                      ? "bg-blue-50 text-brand-navy font-bold"
+                                      : "hover:bg-slate-50 text-slate-700"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span>
+                                      {tier.maxQty ? `${tier.minQty}–${tier.maxQty} pcs` : `${tier.minQty}+ pcs`}
+                                    </span>
+                                    {isActive && (
+                                      <span className="px-1.5 py-0.5 rounded bg-brand-primary text-white text-[10px] font-bold">
+                                        Active
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="flex items-center gap-3">
+                                    {savePerUnit > 0 && (
+                                      <span className="text-emerald-700 font-semibold">
+                                        Save {formatRs(savePerUnit)}/pc
+                                      </span>
+                                    )}
+                                    <span className="font-bold text-brand-navy">{formatRs(tierNet)} / pc</span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Stock Status */}
+                      <div className="flex items-center gap-2 text-sm">
+                        <CheckCircle2
+                          className={`h-4 w-4 ${product.stockQuantity > 0 ? "text-emerald-600" : "text-red-500"}`}
+                        />
+                        <span
+                          className={`font-semibold ${
+                            product.stockQuantity > 0 ? "text-emerald-700" : "text-red-600"
+                          }`}
+                        >
+                          {product.stockQuantity > 0
+                            ? `In Stock (${product.stockQuantity} available)`
+                            : "Currently Out of Stock"}
+                        </span>
                       </div>
-                      <div className="divide-y divide-slate-100">
-                        {sortedTiers.map((tier) => {
-                          const tierNet = discountedPrice(Number(tier.unitPrice), discount);
-                          const isActive = matchedTier?.id === tier.id;
-                          const savePerUnit = Math.max(0, regularNetPrice - tierNet);
-                          return (
+
+                      {/* Quantity + Action Buttons */}
+                      <div className="pt-2 space-y-4">
+                        <div className="flex flex-wrap items-center gap-4">
+                          <span className="text-base font-bold text-black">Quantity</span>
+                          <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
                             <button
-                              key={tier.id}
                               type="button"
-                              onClick={() => setQuantityValue(tier.minQty)}
-                              className={`w-full px-3.5 py-2 flex items-center justify-between text-left text-xs transition-colors ${
-                                isActive
-                                  ? "bg-blue-50 text-brand-navy font-bold"
-                                  : "hover:bg-slate-50 text-slate-700"
-                              }`}
+                              onClick={() => setQuantityValue(qty - 1)}
+                              className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
+                              aria-label="Decrease quantity"
                             >
-                              <span className="flex items-center gap-2">
-                                <span>
-                                  {tier.maxQty ? `${tier.minQty}–${tier.maxQty} pcs` : `${tier.minQty}+ pcs`}
-                                </span>
-                                {isActive && (
-                                  <span className="px-1.5 py-0.5 rounded bg-brand-primary text-white text-[10px] font-bold">
-                                    Active
-                                  </span>
-                                )}
-                              </span>
-                              <span className="flex items-center gap-3">
-                                {savePerUnit > 0 && (
-                                  <span className="text-emerald-700 font-semibold">
-                                    Save {formatRs(savePerUnit)}/pc
-                                  </span>
-                                )}
-                                <span className="font-bold text-brand-navy">{formatRs(tierNet)} / pc</span>
-                              </span>
+                              <Minus className="h-5 w-5" />
                             </button>
-                          );
-                        })}
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              maxLength={maxQtyDigits}
+                              value={qtyInput}
+                              onChange={(e) => {
+                                const digitsOnly = e.target.value.replace(/\D/g, "");
+                                if (digitsOnly.length > maxQtyDigits) {
+                                  showToast({
+                                    type: "error",
+                                    title: "Stock Limit Reached",
+                                    message: `Only ${maxAllowedQty.toLocaleString()} units are currently available in stock.`,
+                                  });
+                                  return;
+                                }
+                                if (digitsOnly === "") {
+                                  setQtyInput("");
+                                  return;
+                                }
+                                const num = Number(digitsOnly);
+                                if (num > maxAllowedQty) {
+                                  setQuantityValue(maxAllowedQty, true);
+                                  return;
+                                }
+                                if (num >= 1) {
+                                  setQty(num);
+                                  setQtyInput(digitsOnly);
+                                } else {
+                                  setQtyInput(digitsOnly);
+                                }
+                              }}
+                              onBlur={() => setQuantityValue(Number(qtyInput), true)}
+                              aria-label="Quantity"
+                              className="w-24 h-12 text-center font-bold text-lg text-black outline-none border-x border-slate-200"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setQuantityValue(qty + 1, true)}
+                              className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus className="h-5 w-5" />
+                            </button>
+                          </div>
+                          <span className="text-base font-bold text-black">
+                            Total:{" "}
+                            <strong className="text-black text-xl font-extrabold">
+                              {formatRs(effectiveUnitPrice * qty)}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-3 pt-1">
+                          <button
+                            type="button"
+                            disabled={adding || buying || product.stockQuantity <= 0}
+                            onClick={() => void handleAddToCart()}
+                            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors disabled:opacity-90 ${
+                              added
+                                ? "bg-emerald-600 text-white"
+                                : adding
+                                ? "bg-blue-200 text-black"
+                                : "bg-brand-primary text-white hover:bg-blue-700"
+                            }`}
+                          >
+                            {added ? (
+                              <>
+                                <Check className="h-4 w-4" /> Added to Cart
+                              </>
+                            ) : adding ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin text-black" />
+                                <span className="text-black font-bold">Adding...</span>
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingCart className="h-4 w-4" /> Add to Cart
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={adding || buying || product.stockQuantity <= 0}
+                            onClick={handleBuyNow}
+                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-amber text-black text-sm font-bold hover:opacity-90 disabled:opacity-90"
+                          >
+                            {buying ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin text-black" />
+                                <span className="text-black font-bold">Loading...</span>
+                              </>
+                            ) : (
+                              "Buy Now"
+                            )}
+                          </button>
+                        </div>
                       </div>
+                    </>
+                  ) : (
+                    <div className="pt-2">
+                      <Link
+                        href="/login"
+                        className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+                      >
+                        Login to see price
+                      </Link>
                     </div>
                   )}
-
-                  {/* Stock Status */}
-                  <div className="flex items-center gap-2 text-sm">
-                    <CheckCircle2
-                      className={`h-4 w-4 ${product.stockQuantity > 0 ? "text-emerald-600" : "text-red-500"}`}
-                    />
-                    <span
-                      className={`font-semibold ${
-                        product.stockQuantity > 0 ? "text-emerald-700" : "text-red-600"
-                      }`}
-                    >
-                      {product.stockQuantity > 0
-                        ? `In Stock (${product.stockQuantity} available)`
-                        : "Currently Out of Stock"}
-                    </span>
-                  </div>
-
-                  {/* Quantity + Action Buttons */}
-                  <div className="pt-2 space-y-4">
-                    <div className="flex flex-wrap items-center gap-4">
-                      <span className="text-base font-bold text-black">Quantity</span>
-                      <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
-                        <button
-                          type="button"
-                          onClick={() => setQuantityValue(qty - 1)}
-                          className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
-                          aria-label="Decrease quantity"
-                        >
-                          <Minus className="h-5 w-5" />
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={maxQtyDigits}
-                          value={qtyInput}
-                          onChange={(e) => {
-                            const digitsOnly = e.target.value.replace(/\D/g, "");
-                            if (digitsOnly.length > maxQtyDigits) {
-                              showToast({
-                                type: "error",
-                                title: "Stock Limit Reached",
-                                message: `Only ${maxAllowedQty.toLocaleString()} units are currently available in stock.`,
-                              });
-                              return;
-                            }
-                            if (digitsOnly === "") {
-                              setQtyInput("");
-                              return;
-                            }
-                            const num = Number(digitsOnly);
-                            if (num > maxAllowedQty) {
-                              setQuantityValue(maxAllowedQty, true);
-                              return;
-                            }
-                            if (num >= 1) {
-                              setQty(num);
-                              setQtyInput(digitsOnly);
-                            } else {
-                              setQtyInput(digitsOnly);
-                            }
-                          }}
-                          onBlur={() => setQuantityValue(Number(qtyInput), true)}
-                          aria-label="Quantity"
-                          className="w-24 h-12 text-center font-bold text-lg text-black outline-none border-x border-slate-200"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setQuantityValue(qty + 1, true)}
-                          className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
-                          aria-label="Increase quantity"
-                        >
-                          <Plus className="h-5 w-5" />
-                        </button>
-                      </div>
-                      <span className="text-base font-bold text-black">
-                        Total:{" "}
-                        <strong className="text-black text-xl font-extrabold">
-                          {formatRs(effectiveUnitPrice * qty)}
-                        </strong>
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3 pt-1">
-                      <button
-                        type="button"
-                        disabled={adding || buying || product.stockQuantity <= 0}
-                        onClick={() => void handleAddToCart()}
-                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors disabled:opacity-90 ${
-                          added
-                            ? "bg-emerald-600 text-white"
-                            : adding
-                            ? "bg-blue-200 text-black"
-                            : "bg-brand-primary text-white hover:bg-blue-700"
-                        }`}
-                      >
-                        {added ? (
-                          <>
-                            <Check className="h-4 w-4" /> Added to Cart
-                          </>
-                        ) : adding ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin text-black" />
-                            <span className="text-black font-bold">Adding...</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingCart className="h-4 w-4" /> Add to Cart
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={adding || buying || product.stockQuantity <= 0}
-                        onClick={handleBuyNow}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-amber text-black text-sm font-bold hover:opacity-90 disabled:opacity-90"
-                      >
-                        {buying ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin text-black" />
-                            <span className="text-black font-bold">Loading...</span>
-                          </>
-                        ) : (
-                          "Buy Now"
-                        )}
-                      </button>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Delivery & Trust Strip */}
-                <div className="grid sm:grid-cols-2 gap-3.5 pt-5 border-t border-slate-200 text-sm font-medium text-slate-900">
-                  <div className="flex items-center gap-2.5">
-                    <Truck className="h-5 w-5 text-brand-primary shrink-0" />
-                    <span>Delivery available all over Nepal</span>
+                {isLoggedIn && (
+                  <div className="grid sm:grid-cols-2 gap-3.5 pt-5 border-t border-slate-200 text-sm font-medium text-slate-900">
+                    <div className="flex items-center gap-2.5">
+                      <Truck className="h-5 w-5 text-brand-primary shrink-0" />
+                      <span>Delivery available all over Nepal</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <CreditCard className="h-5 w-5 text-brand-primary shrink-0" />
+                      <span>eSewa, Khalti, Bank &amp; Cash on Delivery</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <FileText className="h-5 w-5 text-brand-primary shrink-0" />
+                      <span>Downloadable PDF &amp; Excel VAT invoice</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheck className="h-5 w-5 text-brand-primary shrink-0" />
+                      <span>Tested quality by Robotech Nepal</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <CreditCard className="h-5 w-5 text-brand-primary shrink-0" />
-                    <span>eSewa, Khalti, Bank &amp; Cash on Delivery</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <FileText className="h-5 w-5 text-brand-primary shrink-0" />
-                    <span>Downloadable PDF &amp; Excel VAT invoice</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="h-5 w-5 text-brand-primary shrink-0" />
-                    <span>Tested quality by Robotech Nepal</span>
-                  </div>
-                </div>
+                )}
               </div>
             </section>
 
             {/* Description, Specs & Bulk Pricing */}
             <div className="grid lg:grid-cols-12 gap-6">
               <div className={`${specEntries.length > 0 ? "lg:col-span-7" : "lg:col-span-12"} space-y-6`}>
-                {product.description && (
+                {isLoggedIn && product.description && (
                   <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-2">
                     <h2 className="text-xl font-bold text-brand-navy">Product Description</h2>
                     <div
-                      className="text-sm text-slate-700 leading-relaxed space-y-2 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-brand-navy [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-2.5 [&_h3]:mb-1 [&_p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-slate-900 [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1 [&_li>p]:inline [&_a]:text-brand-primary [&_a]:underline [&_img]:max-w-md [&_img]:max-h-80 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600"
+                      className="text-sm text-black leading-relaxed space-y-2 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-brand-navy [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-2.5 [&_h3]:mb-1 [&_p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-black [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1 [&_li>p]:inline [&_a]:text-brand-primary [&_a]:underline [&_img]:max-w-md [&_img]:max-h-80 [&_img]:w-auto [&_img]:h-auto [&_img]:object-contain [&_img]:rounded-xl [&_img]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-black"
                       dangerouslySetInnerHTML={{ __html: product.description }}
                     />
                   </section>

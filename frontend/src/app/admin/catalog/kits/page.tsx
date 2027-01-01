@@ -10,6 +10,7 @@ import { DateModeSelector } from "@/components/DateModeSelector";
 import { matchesDateFilter, type DateMode } from "@/lib/date-utils";
 import { ConfirmDeleteModal } from "@/components/Modal";
 import { Spinner } from "@/components/Spinner";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 interface ApiCategory {
   id: string;
@@ -223,8 +224,18 @@ export default function AdminKitsPage() {
                 ))}
               </select>
             </div>
-            <input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} placeholder="Short description" className="rt-input w-full" />
-            <textarea value={fullDescription} onChange={(e) => setFullDescription(e.target.value)} placeholder="Full description" rows={3} className="rt-input w-full" />
+            <RichTextEditor
+              label="Short Description"
+              value={shortDescription}
+              onChange={setShortDescription}
+              minHeight="120px"
+            />
+            <RichTextEditor
+              label="Full Description"
+              value={fullDescription}
+              onChange={setFullDescription}
+              minHeight="240px"
+            />
             <div className="max-w-xs">
               <label className="text-xs block mb-1">Skill level</label>
               <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className="rt-input w-full">
