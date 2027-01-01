@@ -335,14 +335,16 @@ export default function LandingPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs font-medium text-brand-primary uppercase tracking-wide">
+                          <p className="text-xs font-bold text-blue-900 uppercase tracking-wide">
                             {item.category.name}
                           </p>
                           <h3 className="text-lg font-semibold text-brand-navy mt-0.5 hover:text-brand-primary transition-colors">
                             {item.name}
                           </h3>
                           {item.shortDescription && (
-                            <p className="text-sm text-slate-600 mt-1 line-clamp-2">{item.shortDescription}</p>
+                            <p className="text-sm text-slate-900 mt-1 line-clamp-2">
+                              {item.shortDescription.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()}
+                            </p>
                           )}
                         </div>
 
@@ -354,7 +356,7 @@ export default function LandingPage() {
                                   {formatRs(discountedPrice(price, discountPercent))}
                                 </span>
                                 {discountPercent > 0 && (
-                                  <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">
+                                  <span className="text-[11px] font-medium text-slate-900 line-through whitespace-nowrap">
                                     {formatRs(price)}
                                   </span>
                                 )}

@@ -47,7 +47,7 @@
     @apply bg-white hover:bg-amber-50/30 transition-colors;
   }
   .rt-table tbody td {
-    @apply py-4 px-5 text-sm text-black align-middle;
+    @apply py-4 px-5 text-sm text-black align-middle whitespace-nowrap;
     border-bottom: 1px solid #000000;
     border-right: 1px solid #000000;
   }
@@ -212,18 +212,20 @@
   opacity: 1 !important;
 }
 
-/* Status badges -> Light semantic backgrounds with black bold text */
+/* Status badges -> Plain text only (no background or border) */
 .panel-theme .rt-badge-solid {
-  background-color: #dcfce7 !important;
+  background-color: transparent !important;
   color: #000000 !important;
-  border: 1px solid #166534 !important;
+  border: none !important;
+  padding: 0 !important;
   font-weight: 700 !important;
 }
 
 .panel-theme .rt-badge-outline {
-  background-color: #fef9c3 !important;
+  background-color: transparent !important;
   color: #000000 !important;
-  border: 1px solid #854d0e !important;
+  border: none !important;
+  padding: 0 !important;
   font-weight: 700 !important;
 }
 

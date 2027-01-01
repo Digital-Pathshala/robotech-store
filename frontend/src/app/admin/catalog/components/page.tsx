@@ -24,13 +24,21 @@ interface SpecRow {
 interface ApiProduct {
   id: string;
   name: string;
+  slug?: string;
+  sku?: string | null;
   type: string;
+  shortDescription?: string | null;
+  description?: string | null;
   price: string | number;
+  discountPercent?: string | number;
   stockQuantity: number;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
   category: { id: string; name: string };
+  media?: { id?: string; url: string; isPrimary?: boolean }[];
+  specs?: Record<string, string> | null;
+  bulkPrices?: { id?: string; minQty: number; maxQty: number | null; unitPrice: string | number }[];
 }
 
 interface ApiCategory {
@@ -45,7 +53,9 @@ export default function AdminComponentsPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [mode, setMode] = useState<"list" | "add">("list");
+  const [mode, setMode] = useState<"list" | "add" | "view">("list");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [viewingProduct, setViewingProduct] = useState<ApiProduct | null>(null);
   const [rows, setRows] = useState<ApiProduct[]>([]);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [search, setSearch] = useState("");
@@ -91,6 +101,47 @@ export default function AdminComponentsPage() {
     setSlug(val.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
   };
 
+  const resetForm = () => {
+    setEditingId(null);
+    setName("");
+    setSlug("");
+    setShortDescription("");
+    setDescription("");
+    setPrice("");
+    setDiscount("0");
+    setStockQuantity("");
+    setSku("");
+    setTiers([]);
+    setSpecs([]);
+    setUploadedUrls([]);
+  };
+
+  const populateForm = (item: ApiProduct) => {
+    setEditingId(item.id);
+    setName(item.name);
+    setSlug(item.slug || "");
+    setCategoryId(item.category.id);
+    setPrice(String(item.price));
+    setDiscount(String(Number(item.discountPercent ?? 0)));
+    setStockQuantity(String(item.stockQuantity));
+    setSku(item.sku || "");
+    setShortDescription(item.shortDescription || "");
+    setDescription(item.description || "");
+    setUploadedUrls((item.media ?? []).map((m) => m.url).filter(Boolean));
+    setTiers(
+      (item.bulkPrices ?? []).map((t) => ({
+        minQty: String(t.minQty),
+        maxQty: t.maxQty === null || t.maxQty === undefined ? "" : String(t.maxQty),
+        price: String(t.unitPrice),
+      }))
+    );
+    setSpecs(
+      item.specs && typeof item.specs === "object"
+        ? Object.entries(item.specs).map(([key, value]) => ({ key, value: String(value) }))
+        : []
+    );
+  };
+
   const handlePublish = async (e: React.FormEvent, isActive = true) => {
     e.preventDefault();
     if (!categoryId) {
@@ -103,46 +154,45 @@ export default function AdminComponentsPage() {
     }
     setSaving(true);
     try {
-      await apiFetch("/catalog/products", {
-        method: "POST",
-        body: JSON.stringify({
-          categoryId,
-          name,
-          slug,
-          sku: sku || undefined,
-          type: "COMPONENT",
-          shortDescription: shortDescription || undefined,
-          description: description || undefined,
-          price: numericPrice,
-          discountPercent: numericDiscount,
-          stockQuantity: Number(stockQuantity) || 0,
-          isActive,
-          imageUrls: uploadedUrls.length > 0 ? uploadedUrls : undefined,
-          specs: Object.fromEntries(specs.map((s) => [s.key, s.value])),
-          bulkPrices: tiers
-            .filter((t) => t.minQty && t.price)
-            .map((t) => ({
-              minQty: Number(t.minQty),
-              maxQty: t.maxQty ? Number(t.maxQty) : null,
-              unitPrice: Number(t.price),
-            })),
-        }),
-      });
+      const payload = {
+        categoryId,
+        name,
+        slug,
+        sku: sku || undefined,
+        type: "COMPONENT",
+        shortDescription: shortDescription || undefined,
+        description: description || undefined,
+        price: numericPrice,
+        discountPercent: numericDiscount,
+        stockQuantity: Number(stockQuantity) || 0,
+        isActive,
+        imageUrls: uploadedUrls.length > 0 ? uploadedUrls : undefined,
+        specs: Object.fromEntries(specs.map((s) => [s.key, s.value])),
+        bulkPrices: tiers
+          .filter((t) => t.minQty && t.price)
+          .map((t) => ({
+            minQty: Number(t.minQty),
+            maxQty: t.maxQty ? Number(t.maxQty) : null,
+            unitPrice: Number(t.price),
+          })),
+      };
+      if (editingId) {
+        await apiFetch(`/catalog/products/${editingId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiFetch("/catalog/products", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
       showToast({
         type: "success",
-        title: isActive ? "Component Published" : "Draft Saved",
+        title: editingId ? "Component Updated" : isActive ? "Component Published" : "Draft Saved",
         message: `"${name}" has been saved successfully.`,
       });
-      setName("");
-      setSlug("");
-      setShortDescription("");
-      setDescription("");
-      setPrice("");
-      setStockQuantity("");
-      setSku("");
-      setTiers([]);
-      setSpecs([]);
-      setUploadedUrls([]);
+      resetForm();
       loadData();
       setMode("list");
     } catch (err) {
@@ -152,11 +202,114 @@ export default function AdminComponentsPage() {
     }
   };
 
+  if (mode === "view" && viewingProduct) {
+    const mediaUrls = Array.from(new Set((viewingProduct.media ?? []).map((m) => m.url).filter(Boolean)));
+    const specEntries =
+      viewingProduct.specs && typeof viewingProduct.specs === "object"
+        ? Object.entries(viewingProduct.specs).filter(([k, v]) => k && v)
+        : [];
+    return (
+      <div className="space-y-6 w-full page-enter">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold text-brand-navy tracking-tight">{viewingProduct.name}</h1>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                populateForm(viewingProduct);
+                setMode("add");
+              }}
+              className="px-4 py-2 rounded-lg bg-brand-amber text-black text-sm font-bold hover:opacity-90"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewingProduct(null);
+                setMode("list");
+              }}
+              className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-50"
+            >
+              ← Back
+            </button>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+            <h2 className="text-base font-bold text-brand-navy border-b border-slate-100 pb-2">Images</h2>
+            {mediaUrls.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3">
+                {mediaUrls.map((url, i) => (
+                  <img
+                    key={`${url}-${i}`}
+                    src={url}
+                    alt={`${viewingProduct.name} ${i + 1}`}
+                    className="w-full h-44 object-contain rounded-lg border border-slate-200 bg-slate-50 p-2"
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">No images uploaded.</p>
+            )}
+          </div>
+
+          <div className="lg:col-span-7 space-y-5">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2.5 text-sm">
+              <h2 className="text-base font-bold text-brand-navy border-b border-slate-100 pb-2">Details</h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <p><span className="text-slate-500">Category:</span> <strong>{viewingProduct.category.name}</strong></p>
+                <p><span className="text-slate-500">Type:</span> <strong>{viewingProduct.type}</strong></p>
+                <p><span className="text-slate-500">Price:</span> <strong>{formatRs(Number(viewingProduct.price))}</strong></p>
+                <p><span className="text-slate-500">Discount:</span> <strong>{Number(viewingProduct.discountPercent ?? 0)}%</strong></p>
+                <p><span className="text-slate-500">Stock:</span> <strong>{viewingProduct.stockQuantity}</strong></p>
+                <p><span className="text-slate-500">SKU:</span> <strong>{viewingProduct.sku || "-"}</strong></p>
+                <p><span className="text-slate-500">Slug:</span> <strong>{viewingProduct.slug || "-"}</strong></p>
+                <p><span className="text-slate-500">Status:</span> <strong>{viewingProduct.isActive ? "Active" : "Draft"}</strong></p>
+              </div>
+            </div>
+
+            {viewingProduct.shortDescription && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2 text-sm">
+                <h2 className="text-base font-bold text-brand-navy border-b border-slate-100 pb-2">Short Description</h2>
+                <div dangerouslySetInnerHTML={{ __html: viewingProduct.shortDescription }} />
+              </div>
+            )}
+
+            {viewingProduct.description && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2 text-sm">
+                <h2 className="text-base font-bold text-brand-navy border-b border-slate-100 pb-2">Full Description</h2>
+                <div dangerouslySetInnerHTML={{ __html: viewingProduct.description }} />
+              </div>
+            )}
+
+            {specEntries.length > 0 && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2 text-sm">
+                <h2 className="text-base font-bold text-brand-navy border-b border-slate-100 pb-2">Specifications</h2>
+                <div className="space-y-1">
+                  {specEntries.map(([k, v]) => (
+                    <div key={k} className="flex justify-between border-b border-slate-100 py-1">
+                      <span className="font-semibold text-slate-700">{k}</span>
+                      <span>{String(v)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (mode === "add") {
     return (
       <div className="space-y-6 w-full page-enter">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-brand-navy tracking-tight">Add Component</h1>
+          <h1 className="text-3xl font-bold text-brand-navy tracking-tight">
+            {editingId ? "Edit Component" : "Add Component"}
+          </h1>
           <button
             type="button"
             onClick={() => setMode("list")}
@@ -508,6 +661,7 @@ export default function AdminComponentsPage() {
               <th className="w-16">S.N</th>
               <th>Component</th>
               <th>Category</th>
+              <th className="text-center">Image</th>
               <th>Price</th>
               <th>Stock</th>
               <th>Status</th>
@@ -540,6 +694,17 @@ export default function AdminComponentsPage() {
                     <p className="text-xs text-slate-500">{item.type}</p>
                   </td>
                   <td className="text-slate-700">{item.category.name}</td>
+                  <td className="text-center">
+                    {item.media?.[0]?.url ? (
+                      <img
+                        src={item.media[0].url}
+                        alt={item.name}
+                        className="h-10 w-10 rounded-md object-cover border border-slate-200 inline-block bg-slate-50"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">-</span>
+                    )}
+                  </td>
                   <td className="font-semibold text-brand-navy">{formatRs(Number(item.price))}</td>
                   <td>{item.stockQuantity}</td>
                   <td>
@@ -558,11 +723,8 @@ export default function AdminComponentsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          showToast({
-                            type: "success",
-                            title: item.name,
-                            message: `${item.category.name} • ${formatRs(Number(item.price))} • Stock: ${item.stockQuantity}`,
-                          });
+                          setViewingProduct(item);
+                          setMode("view");
                         }}
                         className="rt-text-action cursor-pointer no-underline whitespace-nowrap"
                       >
@@ -571,10 +733,7 @@ export default function AdminComponentsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setName(item.name);
-                          setCategoryId(item.category.id);
-                          setPrice(String(item.price));
-                          setStockQuantity(String(item.stockQuantity));
+                          populateForm(item);
                           setMode("add");
                         }}
                         className="rt-text-action cursor-pointer no-underline whitespace-nowrap"

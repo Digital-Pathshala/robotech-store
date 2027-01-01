@@ -185,6 +185,8 @@ export function DashboardShell({
           </button>
           <Link
             href="/"
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-black hover:text-brand-primary"
           >
             <ExternalLink className="h-4 w-4" />

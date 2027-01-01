@@ -11,6 +11,7 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  Loader2,
   Minus,
   Package,
   Plus,
@@ -96,6 +97,7 @@ export default function ProductDetailPage() {
   const [qty, setQty] = useState(1);
   const [qtyInput, setQtyInput] = useState("1");
   const [adding, setAdding] = useState(false);
+  const [buying, setBuying] = useState(false);
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -135,7 +137,7 @@ export default function ProductDetailPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
-  const handleAddToCart = async (goToCart = false) => {
+  const handleAddToCart = async () => {
     if (!product) return;
     const user = getSessionUser();
     if (!user) {
@@ -161,9 +163,6 @@ export default function ProductDetailPage() {
         title: "Added to Cart",
         message: `Added ${qty} × ${product.name} to your cart.`,
       });
-      if (goToCart) {
-        router.push("/dashboard/carts");
-      }
     } catch (err) {
       showToast({
         type: "error",
@@ -173,6 +172,25 @@ export default function ProductDetailPage() {
     } finally {
       setAdding(false);
     }
+  };
+
+  const handleBuyNow = () => {
+    if (!product) return;
+    const user = getSessionUser();
+    if (!user) {
+      showToast({
+        type: "error",
+        title: "Login Required",
+        message: "Please log in to continue to checkout.",
+      });
+      router.push("/login");
+      return;
+    }
+
+    setBuying(true);
+    router.push(
+      `/dashboard/products?step=shipping&productId=${encodeURIComponent(product.id)}&qty=${qty}`
+    );
   };
 
   const price = product ? Number(product.price) : 0;
@@ -442,17 +460,17 @@ export default function ProductDetailPage() {
                   </div>
 
                   {/* Quantity + Action Buttons */}
-                  <div className="pt-2 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-semibold text-slate-600">Quantity</span>
+                  <div className="pt-2 space-y-4">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="text-base font-bold text-black">Quantity</span>
                       <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
                         <button
                           type="button"
                           onClick={() => setQuantityValue(qty - 1)}
-                          className="h-10 w-10 flex items-center justify-center hover:bg-slate-50 text-slate-700"
+                          className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
                           aria-label="Decrease quantity"
                         >
-                          <Minus className="h-4 w-4" />
+                          <Minus className="h-5 w-5" />
                         </button>
                         <input
                           type="text"
@@ -488,30 +506,35 @@ export default function ProductDetailPage() {
                           }}
                           onBlur={() => setQuantityValue(Number(qtyInput), true)}
                           aria-label="Quantity"
-                          className="w-20 h-10 text-center font-bold text-sm text-brand-navy outline-none border-x border-slate-200"
+                          className="w-24 h-12 text-center font-bold text-lg text-black outline-none border-x border-slate-200"
                         />
                         <button
                           type="button"
                           onClick={() => setQuantityValue(qty + 1, true)}
-                          className="h-10 w-10 flex items-center justify-center hover:bg-slate-50 text-slate-700"
+                          className="h-12 w-12 flex items-center justify-center hover:bg-slate-50 text-black"
                           aria-label="Increase quantity"
                         >
-                          <Plus className="h-4 w-4" />
+                          <Plus className="h-5 w-5" />
                         </button>
                       </div>
-                      <span className="text-xs text-slate-500">
-                        Total: <strong className="text-brand-navy text-sm">{formatRs(effectiveUnitPrice * qty)}</strong>
+                      <span className="text-base font-bold text-black">
+                        Total:{" "}
+                        <strong className="text-black text-xl font-extrabold">
+                          {formatRs(effectiveUnitPrice * qty)}
+                        </strong>
                       </span>
                     </div>
 
                     <div className="flex flex-wrap gap-3 pt-1">
                       <button
                         type="button"
-                        disabled={adding || product.stockQuantity <= 0}
-                        onClick={() => void handleAddToCart(false)}
-                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors disabled:opacity-50 ${
+                        disabled={adding || buying || product.stockQuantity <= 0}
+                        onClick={() => void handleAddToCart()}
+                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors disabled:opacity-90 ${
                           added
                             ? "bg-emerald-600 text-white"
+                            : adding
+                            ? "bg-blue-200 text-black"
                             : "bg-brand-primary text-white hover:bg-blue-700"
                         }`}
                       >
@@ -520,7 +543,10 @@ export default function ProductDetailPage() {
                             <Check className="h-4 w-4" /> Added to Cart
                           </>
                         ) : adding ? (
-                          "Adding..."
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin text-black" />
+                            <span className="text-black font-bold">Adding...</span>
+                          </>
                         ) : (
                           <>
                             <ShoppingCart className="h-4 w-4" /> Add to Cart
@@ -530,11 +556,18 @@ export default function ProductDetailPage() {
 
                       <button
                         type="button"
-                        disabled={adding || product.stockQuantity <= 0}
-                        onClick={() => void handleAddToCart(true)}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-amber text-brand-navy text-sm font-bold hover:opacity-90 disabled:opacity-50"
+                        disabled={adding || buying || product.stockQuantity <= 0}
+                        onClick={handleBuyNow}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-amber text-black text-sm font-bold hover:opacity-90 disabled:opacity-90"
                       >
-                        Buy Now
+                        {buying ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin text-black" />
+                            <span className="text-black font-bold">Loading...</span>
+                          </>
+                        ) : (
+                          "Buy Now"
+                        )}
                       </button>
                     </div>
                   </div>
@@ -564,7 +597,7 @@ export default function ProductDetailPage() {
 
             {/* Description, Specs & Bulk Pricing */}
             <div className="grid lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 space-y-6">
+              <div className={`${specEntries.length > 0 ? "lg:col-span-7" : "lg:col-span-12"} space-y-6`}>
                 {product.description && (
                   <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-2">
                     <h2 className="text-xl font-bold text-brand-navy">Product Description</h2>
@@ -609,8 +642,8 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <div className="lg:col-span-5 space-y-6">
-                {specEntries.length > 0 && (
+              {specEntries.length > 0 && (
+                <div className="lg:col-span-5 space-y-6">
                   <section className="space-y-3">
                     <h2 className="text-xl font-bold text-brand-navy">Specifications</h2>
                     <div className="rt-table-wrap">
@@ -632,8 +665,8 @@ export default function ProductDetailPage() {
                       </table>
                     </div>
                   </section>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Related Products */}

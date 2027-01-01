@@ -120,5 +120,5 @@ export function discountedPrice(price: number, discountPercent: number): number 
 }
 
 export function formatRs(amount: number): string {
-  return `Rs. ${amount.toLocaleString("en-IN")}`;
+  return `₹ ${amount.toLocaleString("en-IN")}`;
 }

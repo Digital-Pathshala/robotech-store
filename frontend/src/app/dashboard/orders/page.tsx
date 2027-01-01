@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, Eye, Package, Pencil, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Eye, Maximize2, Package, Pencil, Search, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { formatRs } from "@/lib/catalog-data";
 import {
@@ -66,7 +66,25 @@ interface OrderRow {
   vatAmount: string | number;
   grandTotal: string | number;
   invoice?: { invoiceNumber: string } | null;
+  payments?: {
+    id?: string;
+    method?: string;
+    status?: string;
+    transactionId?: string | null;
+    screenshotUrl?: string | null;
+    paidAt?: string | null;
+    createdAt?: string;
+  }[];
   items: OrderItemRow[];
+}
+
+function getPaymentScreenshotUrl(order: OrderRow): string | null {
+  const payment = order.payments?.[0];
+  if (payment?.screenshotUrl) return payment.screenshotUrl;
+  if (payment?.transactionId && /^(https?:\/\/|\/|data:image\/)/.test(payment.transactionId)) {
+    return payment.transactionId;
+  }
+  return null;
 }
 
 function isWithinEditWindow(createdAt: string, nowMs: number): boolean {
@@ -82,6 +100,7 @@ function OrdersContent() {
   const idParam = searchParams.get("id");
 
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [enlargedScreenshot, setEnlargedScreenshot] = useState<{ url: string; title: string } | null>(null);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -384,8 +403,68 @@ function OrdersContent() {
                     {detailOrder.status}
                   </span>
                 </span>
+                <span className="text-slate-500 pt-2 border-t border-slate-100">Payment Screenshot</span>
+                <div className="text-right pt-2 border-t border-slate-100 flex justify-end">
+                  {getPaymentScreenshotUrl(detailOrder) ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnlargedScreenshot({
+                          url: getPaymentScreenshotUrl(detailOrder)!,
+                          title: `Payment Screenshot - ${detailOrder.orderNumber}`,
+                        })
+                      }
+                      className="group relative h-20 w-32 rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
+                      aria-label={`Enlarge payment screenshot for ${detailOrder.orderNumber}`}
+                    >
+                      <img
+                        src={getPaymentScreenshotUrl(detailOrder)!}
+                        alt={`Payment screenshot for ${detailOrder.orderNumber}`}
+                        className="h-full w-full object-contain"
+                      />
+                      <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                        <Maximize2 className="h-5 w-5" />
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="text-xs text-slate-400">No screenshot uploaded</span>
+                  )}
+                </div>
               </div>
             </div>
+
+            {enlargedScreenshot && (
+              <div
+                className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+                onClick={() => setEnlargedScreenshot(null)}
+              >
+                <div
+                  className="relative bg-white rounded-2xl p-4 max-w-4xl max-h-[90vh] w-full flex flex-col gap-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-base text-brand-navy truncate">
+                      {enlargedScreenshot.title}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setEnlargedScreenshot(null)}
+                      className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center"
+                      aria-label="Close enlarged image"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-auto flex items-center justify-center">
+                    <img
+                      src={enlargedScreenshot.url}
+                      alt={enlargedScreenshot.title}
+                      className="max-h-[75vh] w-auto max-w-full object-contain rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-sm">
               <h2 className="text-lg font-bold text-brand-navy border-b border-slate-100 pb-2">
@@ -489,7 +568,8 @@ function OrdersContent() {
               <th>Order No</th>
               <th>Items</th>
               <th>Category</th>
-              <th>Image</th>
+              <th>Component Image</th>
+              <th className="text-center">Payment Screenshot</th>
               <th>Qty</th>
               <th>Unit</th>
               <th>Unit Price</th>
@@ -503,7 +583,7 @@ function OrdersContent() {
           <tbody>
             {!loaded ? (
               <tr>
-                <td colSpan={13} className="py-12 text-center">
+                <td colSpan={14} className="py-12 text-center">
                   <Spinner size="lg" />
                 </td>
               </tr>
@@ -511,6 +591,7 @@ function OrdersContent() {
               filteredOrders.map((order, idx) => {
                 const firstItem = order.items[0];
                 const imgUrl = firstItem?.product?.media?.[0]?.url;
+                const screenshotUrl = getPaymentScreenshotUrl(order);
                 const editable = isWithinEditWindow(order.createdAt, nowMs);
                 const catNames =
                   Array.from(
@@ -541,6 +622,32 @@ function OrdersContent() {
                         <span className="h-10 w-10 rounded-md bg-slate-100 border border-slate-200 inline-flex items-center justify-center">
                           <Package className="h-4 w-4 text-slate-400" />
                         </span>
+                      )}
+                    </td>
+                    <td className="text-center">
+                      {screenshotUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEnlargedScreenshot({
+                              url: screenshotUrl,
+                              title: `Payment Screenshot - ${order.orderNumber}`,
+                            })
+                          }
+                          className="group relative inline-flex h-10 w-10 rounded-md border border-slate-200 overflow-hidden bg-slate-50 align-middle"
+                          aria-label={`Enlarge payment screenshot for ${order.orderNumber}`}
+                        >
+                          <img
+                            src={screenshotUrl}
+                            alt={`Payment ${order.orderNumber}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Maximize2 className="h-4 w-4" />
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
                       )}
                     </td>
                     <td>{totalQty}</td>

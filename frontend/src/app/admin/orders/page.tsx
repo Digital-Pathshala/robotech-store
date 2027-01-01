@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, Package, Search, User } from "lucide-react";
+import { ArrowLeft, Eye, Maximize2, Package, Search, User, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
 import { Spinner, CenteredSpinner } from "@/components/Spinner";
@@ -25,6 +25,20 @@ interface OrderDetail {
   vatAmount: string | number;
   grandTotal: string | number;
   createdAt: string;
+  user?: {
+    id?: string;
+    name?: string;
+    avatarUrl?: string | null;
+  } | null;
+  payments?: {
+    id?: string;
+    method?: string;
+    status?: string;
+    transactionId?: string | null;
+    screenshotUrl?: string | null;
+    paidAt?: string | null;
+    createdAt?: string;
+  }[];
   items: {
     productName: string;
     quantity: number;
@@ -37,6 +51,25 @@ interface OrderDetail {
   }[];
 }
 
+function getPaymentScreenshotUrl(order: OrderDetail): string | null {
+  const payment = order.payments?.[0];
+  if (payment?.screenshotUrl) return payment.screenshotUrl;
+  if (payment?.transactionId && /^(https?:\/\/|\/|data:image\/)/.test(payment.transactionId)) {
+    return payment.transactionId;
+  }
+  return null;
+}
+
+function formatPaymentTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 function AdminOrdersContent() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
@@ -45,6 +78,7 @@ function AdminOrdersContent() {
   const [orders, setOrders] = useState<OrderDetail[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(idParam);
   const [activeImageUrl, setActiveImageUrl] = useState("");
+  const [enlargedImage, setEnlargedImage] = useState<{ url: string; title: string } | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("");
@@ -67,7 +101,8 @@ function AdminOrdersContent() {
   const current = orders.find((o) => o.id === selectedId) ?? null;
   const gallery = useMemo(() => {
     if (!current) return [];
-    return current.items.flatMap((i) => (i.product?.media ?? []).map((m) => m.url)).filter(Boolean);
+    const urls = current.items.flatMap((i) => (i.product?.media ?? []).map((m) => m.url)).filter(Boolean);
+    return Array.from(new Set(urls));
   }, [current]);
 
   useEffect(() => {
@@ -118,7 +153,9 @@ function AdminOrdersContent() {
     const tax = 0;
     const grand = Number(current.grandTotal);
     const qty = current.items.reduce((s, i) => s + i.quantity, 0);
-    const thumbs = gallery.slice(0, 4);
+    const paymentScreenshotUrl = getPaymentScreenshotUrl(current);
+    const paymentTimestamp =
+      current.payments?.[0]?.paidAt || current.payments?.[0]?.createdAt || current.createdAt;
 
     return (
       <div className="space-y-6 w-full page-enter">
@@ -142,7 +179,7 @@ function AdminOrdersContent() {
         </div>
 
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* 4 thumbnails + main image */}
+          {/* Main image + unique thumbnails only */}
           <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="aspect-square rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
               {activeImageUrl ? (
@@ -151,26 +188,22 @@ function AdminOrdersContent() {
                 <Package className="h-14 w-14" />
               )}
             </div>
-            <div className="grid grid-cols-4 gap-2">
-              {[0, 1, 2, 3].map((i) =>
-                thumbs[i] ? (
+            {gallery.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {gallery.map((url, i) => (
                   <button
-                    key={`${thumbs[i]}-${i}`}
+                    key={`${url}-${i}`}
                     type="button"
-                    onClick={() => setActiveImageUrl(thumbs[i])}
-                    className={`aspect-square rounded-lg border-2 overflow-hidden bg-white ${
-                      activeImageUrl === thumbs[i] ? "border-black" : "border-slate-200"
+                    onClick={() => setActiveImageUrl(url)}
+                    className={`h-16 w-16 rounded-lg border-2 overflow-hidden bg-white shrink-0 ${
+                      activeImageUrl === url ? "border-black" : "border-slate-200"
                     }`}
                   >
-                    <img src={thumbs[i]} alt={`Thumbnail ${i + 1}`} className="h-full w-full object-cover" />
+                    <img src={url} alt={`Product image ${i + 1}`} className="h-full w-full object-cover" />
                   </button>
-                ) : (
-                  <div key={`empty-${i}`} className="aspect-square rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center">
-                    <Package className="h-5 w-5" />
-                  </div>
-                )
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-7 space-y-5">
@@ -186,7 +219,7 @@ function AdminOrdersContent() {
             </div>
 
             {/* Customer details card */}
-            <div className="bg-white rounded-xl border border-slate-200 p-5 flex justify-between gap-4 text-sm">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-start justify-between gap-4 text-sm">
               <div className="space-y-1.5">
                 <h2 className="text-lg font-bold pb-1">Customer Details</h2>
                 <p>Name: {current.customerName}</p>
@@ -194,9 +227,51 @@ function AdminOrdersContent() {
                 <p>Phone: {current.customerPhone}</p>
                 <p>Address: {current.addressLine}</p>
               </div>
-              <span className="h-12 w-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                <User className="h-6 w-6" />
-              </span>
+              {current.user?.avatarUrl ? (
+                <img
+                  src={current.user.avatarUrl}
+                  alt={current.customerName}
+                  className="h-14 w-14 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                />
+              ) : (
+                <span className="h-14 w-14 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                  <User className="h-7 w-7 text-slate-600" />
+                </span>
+              )}
+            </div>
+
+            {/* Payment Screenshot card */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 text-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <h2 className="text-lg font-bold">Payment Screenshot</h2>
+                <span className="text-xs font-medium text-slate-600">
+                  {formatDisplayDate(paymentTimestamp, dateMode)}
+                  {formatPaymentTime(paymentTimestamp) ? ` • ${formatPaymentTime(paymentTimestamp)}` : ""}
+                </span>
+              </div>
+              {paymentScreenshotUrl ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEnlargedImage({
+                      url: paymentScreenshotUrl,
+                      title: `Payment Screenshot - ${current.orderNumber}`,
+                    })
+                  }
+                  className="group relative h-36 w-56 rounded-lg border border-slate-200 overflow-hidden bg-slate-50 block"
+                >
+                  <img
+                    src={paymentScreenshotUrl}
+                    alt={`Payment screenshot for ${current.orderNumber}`}
+                    className="h-full w-full object-contain"
+                  />
+                  <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                    <Maximize2 className="h-6 w-6" />
+                  </span>
+                </button>
+              ) : (
+                <p className="text-sm text-slate-500">No payment screenshot uploaded.</p>
+              )}
             </div>
 
             {/* Calculations card */}
@@ -235,6 +310,36 @@ function AdminOrdersContent() {
             </div>
           </div>
         </div>
+        {enlargedImage && (
+          <div
+            className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+            onClick={() => setEnlargedImage(null)}
+          >
+            <div
+              className="relative bg-white rounded-2xl p-4 max-w-4xl max-h-[90vh] w-full flex flex-col gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-base text-brand-navy truncate">{enlargedImage.title}</h3>
+                <button
+                  type="button"
+                  onClick={() => setEnlargedImage(null)}
+                  className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center"
+                  aria-label="Close enlarged image"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-auto flex items-center justify-center">
+                <img
+                  src={enlargedImage.url}
+                  alt={enlargedImage.title}
+                  className="max-h-[75vh] w-auto max-w-full object-contain rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -287,6 +392,7 @@ function AdminOrdersContent() {
               <th>Customer Name</th>
               <th>Qty</th>
               <th>Unit</th>
+              <th className="text-center">Payment Screenshot</th>
               <th>Unit Price</th>
               <th>Amount</th>
               <th>Payment Method</th>
@@ -297,10 +403,11 @@ function AdminOrdersContent() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={12} className="py-12 text-center"><Spinner size="lg" /></td></tr>
+              <tr><td colSpan={13} className="py-12 text-center"><Spinner size="lg" /></td></tr>
             ) : filtered.length > 0 ? (
               filtered.map((order, idx) => {
                 const first = order.items[0];
+                const screenshotUrl = getPaymentScreenshotUrl(order);
                 return (
                   <tr key={order.id}>
                     <td>{idx + 1}</td>
@@ -309,6 +416,32 @@ function AdminOrdersContent() {
                     <td>{order.customerName}</td>
                     <td>{order.items.reduce((s, i) => s + i.quantity, 0)}</td>
                     <td>{inferUnit(first?.product?.type)}</td>
+                    <td className="text-center">
+                      {screenshotUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEnlargedImage({
+                              url: screenshotUrl,
+                              title: `Payment Screenshot - ${order.orderNumber}`,
+                            })
+                          }
+                          className="group relative inline-flex h-10 w-10 rounded-lg border border-slate-200 overflow-hidden bg-slate-50 align-middle"
+                          aria-label={`Enlarge payment screenshot for ${order.orderNumber}`}
+                        >
+                          <img
+                            src={screenshotUrl}
+                            alt={`Payment ${order.orderNumber}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Maximize2 className="h-4 w-4" />
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </td>
                     <td className="whitespace-nowrap">{first ? formatRs(Number(first.unitPrice)) : "-"}</td>
                     <td className="whitespace-nowrap">{formatRs(Number(order.grandTotal))}</td>
                     <td className="whitespace-nowrap">{order.paymentMethod}</td>
@@ -332,11 +465,42 @@ function AdminOrdersContent() {
                 );
               })
             ) : (
-              <tr><td colSpan={12} className="py-10 text-center text-sm">No orders found.</td></tr>
+              <tr><td colSpan={13} className="py-10 text-center text-sm">No orders found.</td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {enlargedImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setEnlargedImage(null)}
+        >
+          <div
+            className="relative bg-white rounded-2xl p-4 max-w-4xl max-h-[90vh] w-full flex flex-col gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-base text-brand-navy truncate">{enlargedImage.title}</h3>
+              <button
+                type="button"
+                onClick={() => setEnlargedImage(null)}
+                className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center"
+                aria-label="Close enlarged image"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto flex items-center justify-center">
+              <img
+                src={enlargedImage.url}
+                alt={enlargedImage.title}
+                className="max-h-[75vh] w-auto max-w-full object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

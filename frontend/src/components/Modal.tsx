@@ -15,7 +15,7 @@ export function Modal({
   maxWidthClass?: string;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div className="fixed inset-0 !mt-0 z-50 bg-black/40 flex items-center justify-center p-4">
       <div className={`bg-white rounded-xl border border-slate-200 shadow-xl w-full ${maxWidthClass} p-6 space-y-4 max-h-[90vh] overflow-y-auto`}>
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="font-heading text-lg font-bold text-brand-navy">{title}</h3>

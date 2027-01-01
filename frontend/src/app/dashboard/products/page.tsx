@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { discountedPrice, formatRs } from "@/lib/catalog-data";
 import { getSessionUser } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, uploadWebpFile } from "@/lib/api-client";
 import { useToast } from "@/components/Toast";
 import { CenteredSpinner, Spinner } from "@/components/Spinner";
 
@@ -132,6 +132,7 @@ function BrowseProductsContent() {
   const [paymentMethod, setPaymentMethod] =
     useState<(typeof PAYMENT_METHODS)[number]["value"]>("ESEWA");
   const [paymentScreenshot, setPaymentScreenshot] = useState<string>("");
+  const [uploadingScreenshot, setUploadingScreenshot] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const primaryUrl = (item: ApiProduct) =>
@@ -297,18 +298,18 @@ function BrowseProductsContent() {
           customerEmail: shipping.customerEmail.trim(),
           customerPhone: shipping.customerPhone.trim(),
           addressLine: shipping.addressLine.trim(),
+          paymentScreenshotUrl:
+            paymentScreenshot && !paymentScreenshot.startsWith("blob:")
+              ? paymentScreenshot
+              : undefined,
         }),
       });
-      // Remove any ordered products from the user's cart (route uses :productId)
-      try {
-        await Promise.all(
-          checkoutItems.map((i) =>
-            apiFetch(`/cart/items/${i.productId}`, { method: "DELETE" })
-          )
-        );
-      } catch {
-        // Non-blocking: order is already placed
-      }
+      // Non-blocking cart cleanup so redirect happens immediately
+      void Promise.all(
+        checkoutItems.map((i) =>
+          apiFetch(`/cart/items/${i.productId}`, { method: "DELETE" }).catch(() => null)
+        )
+      );
       showToast({
         type: "success",
         title: "Order Placed",
@@ -316,13 +317,12 @@ function BrowseProductsContent() {
       });
       router.push(`/dashboard/orders?view=detail&id=${res.order.id}`);
     } catch (err) {
+      setSubmitting(false);
       showToast({
         type: "error",
         title: "Order Failed",
         message: (err as Error).message,
       });
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -336,35 +336,35 @@ function BrowseProductsContent() {
     const grand = serverTotals?.grandTotal ?? 0;
 
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-sm h-fit">
-        <h2 className="text-lg font-bold text-brand-navy border-b border-slate-100 pb-2">
+      <div className="bg-slate-100 rounded-xl border border-slate-300 p-6 shadow-sm space-y-3.5 text-base h-fit">
+        <h2 className="text-xl font-bold text-brand-navy border-b border-slate-100 pb-3">
           Calculations
         </h2>
         <div className="flex justify-between">
           <span className="text-slate-600">Item total</span>
-          <span>{formatRs(itemTotal)}</span>
+          <span className="font-semibold">{formatRs(itemTotal)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-600">Delivery charges</span>
-          <span>{formatRs(delivery)}</span>
+          <span className="font-semibold">{formatRs(delivery)}</span>
         </div>
-        <div className="flex justify-between text-amber-700">
+        <div className="flex justify-between text-amber-700 font-semibold">
           <span>Discount</span>
           <span>-{formatRs(discount)}</span>
         </div>
-        <div className="border-t border-slate-200 pt-2 flex justify-between font-semibold">
+        <div className="border-t border-slate-200 pt-3 flex justify-between font-bold">
           <span>Sub amount</span>
           <span>{formatRs(subAmount)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-600">VAT</span>
-          <span>{formatRs(vat)}</span>
+          <span className="font-semibold">{formatRs(vat)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-600">Tax</span>
-          <span>{formatRs(tax)}</span>
+          <span className="font-semibold">{formatRs(tax)}</span>
         </div>
-        <div className="border-t border-slate-900 pt-2 flex justify-between text-base font-bold text-brand-navy">
+        <div className="border-t border-slate-900 pt-3 flex justify-between text-xl font-extrabold text-brand-navy">
           <span>Grand amount</span>
           <span>{formatRs(grand)}</span>
         </div>
@@ -497,10 +497,30 @@ function BrowseProductsContent() {
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
-                          setPaymentScreenshot(URL.createObjectURL(file));
+                          const previewUrl = URL.createObjectURL(file);
+                          setPaymentScreenshot(previewUrl);
+                          setUploadingScreenshot(true);
+                          try {
+                            const uploaded = await uploadWebpFile(file, "paymentScreenshots");
+                            setPaymentScreenshot(uploaded.publicUrl);
+                            showToast({
+                              type: "success",
+                              title: "Screenshot Uploaded",
+                              message: "Payment screenshot uploaded successfully.",
+                            });
+                          } catch (err) {
+                            setPaymentScreenshot("");
+                            showToast({
+                              type: "error",
+                              title: "Upload Failed",
+                              message: (err as Error).message,
+                            });
+                          } finally {
+                            setUploadingScreenshot(false);
+                          }
                         }}
                       />
                     </label>
@@ -512,11 +532,17 @@ function BrowseProductsContent() {
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                disabled={!canConfirm}
+                disabled={!canConfirm || uploadingScreenshot}
                 onClick={() => void handleConfirmPayment()}
                 className="px-6 py-2.5 rounded-xl bg-brand-amber text-brand-navy font-bold text-sm hover:opacity-90 disabled:opacity-50 min-w-[148px] inline-flex items-center justify-center"
               >
-                {submitting ? <Spinner size="sm" /> : "Confirm payment"}
+                {submitting ? (
+                  <Spinner size="sm" />
+                ) : uploadingScreenshot ? (
+                  "Uploading screenshot..."
+                ) : (
+                  "Confirm payment"
+                )}
               </button>
               <button
                 type="button"
@@ -548,6 +574,15 @@ function BrowseProductsContent() {
             </div>
           </div>
         </div>
+
+        {submitting && (
+          <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl px-8 py-6 shadow-2xl flex flex-col items-center gap-3">
+              <Spinner size="lg" />
+              <p className="text-base font-bold text-brand-navy">Placing your order...</p>
+            </div>
+          </div>
+        )}
 
         {zoomedImage && (
           <div
@@ -599,81 +634,94 @@ function BrowseProductsContent() {
           }}
           className="grid lg:grid-cols-12 gap-6 items-start"
         >
-          <div className="lg:col-span-8 space-y-5">
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <div className="grid sm:grid-cols-2 gap-4 text-sm">
-                <label className="space-y-1">
-                  <span className="text-xs font-semibold text-slate-600">Name</span>
+          <div className="lg:col-span-8 space-y-6">
+            <div className="bg-slate-100 rounded-xl border border-slate-300 p-7 shadow-sm space-y-5">
+              <div className="grid sm:grid-cols-2 gap-5 text-base">
+                <label className="space-y-1.5">
+                  <span className="text-sm font-bold text-slate-800">Name</span>
                   <input
                     required
                     value={shipping.customerName}
                     onChange={(e) => setShipping((s) => ({ ...s, customerName: e.target.value }))}
-                    className="rt-input w-full"
+                    className="rt-input w-full text-base py-3 px-4"
                     placeholder="Full Name"
                   />
                 </label>
-                <label className="space-y-1">
-                  <span className="text-xs font-semibold text-slate-600">Phone</span>
+                <label className="space-y-1.5">
+                  <span className="text-sm font-bold text-slate-800">Phone</span>
                   <input
                     required
                     value={shipping.customerPhone}
                     onChange={(e) => setShipping((s) => ({ ...s, customerPhone: e.target.value }))}
-                    className="rt-input w-full"
+                    className="rt-input w-full text-base py-3 px-4"
                     placeholder="Phone Number"
                   />
                 </label>
-                <label className="space-y-1">
-                  <span className="text-xs font-semibold text-slate-600">Email</span>
+                <label className="space-y-1.5">
+                  <span className="text-sm font-bold text-slate-800">Email</span>
                   <input
                     required
                     type="email"
                     value={shipping.customerEmail}
                     onChange={(e) => setShipping((s) => ({ ...s, customerEmail: e.target.value }))}
-                    className="rt-input w-full"
+                    className="rt-input w-full text-base py-3 px-4"
                     placeholder="Email"
                   />
                 </label>
-                <label className="space-y-1">
-                  <span className="text-xs font-semibold text-slate-600">Delivery address</span>
+                <label className="space-y-1.5">
+                  <span className="text-sm font-bold text-slate-800">Delivery address</span>
                   <input
                     required
                     value={shipping.addressLine}
                     onChange={(e) => setShipping((s) => ({ ...s, addressLine: e.target.value }))}
-                    className="rt-input w-full"
+                    className="rt-input w-full text-base py-3 px-4"
                     placeholder="Delivery Address"
                   />
                 </label>
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <h2 className="text-lg font-bold text-brand-navy">Product Details</h2>
+            <div className="bg-slate-100 rounded-xl border border-slate-300 p-6 shadow-sm space-y-4">
+              <h2 className="text-xl font-bold text-brand-navy">Product Details</h2>
               {checkoutItems.map((item) => (
-                <div key={item.productId} className="flex items-center justify-between gap-4 text-sm border-t border-slate-100 pt-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-14 w-14 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                <div key={item.productId} className="flex items-center justify-between gap-4 text-base border-t border-slate-100 pt-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="h-20 w-20 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
                       <ProductImage url={item.imageUrl} alt={item.name} />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-brand-navy truncate">{item.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-bold text-base text-brand-navy truncate">{item.name}</p>
+                      <p className="text-sm text-slate-600 mt-0.5">
                         {item.category} · Qty: {item.quantity}
                       </p>
                     </div>
                   </div>
-                  <span className="font-bold text-brand-navy whitespace-nowrap">
+                  <span className="text-lg font-extrabold text-brand-navy whitespace-nowrap">
                     {formatRs(discountedPrice(item.unitPrice, item.discountPercent) * item.quantity)}
                   </span>
                 </div>
               ))}
             </div>
 
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-bold hover:bg-blue-700"
-            >
-              Proceed to order
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                className="px-8 py-3.5 rounded-xl bg-brand-primary text-white text-base font-bold hover:bg-blue-700"
+              >
+                Proceed to order
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckoutItems([]);
+                  setSelectedProduct(null);
+                  setStep("list");
+                }}
+                className="px-8 py-3.5 rounded-xl border border-slate-300 bg-white text-black text-base font-bold hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
 
           <div className="lg:col-span-4">{renderCalculations()}</div>
@@ -856,6 +904,15 @@ function BrowseProductsContent() {
             {selectedProduct.description || selectedProduct.shortDescription || "No description available."}
           </p>
         </div>
+
+        {submitting && (
+          <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl px-8 py-6 shadow-2xl flex flex-col items-center gap-3">
+              <Spinner size="lg" />
+              <p className="text-base font-bold text-brand-navy">Placing your order...</p>
+            </div>
+          </div>
+        )}
 
         {zoomedImage && (
           <div

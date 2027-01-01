@@ -75,7 +75,7 @@ export function Navbar({
         </Link>
 
         {/* Centered navigation links (Desktop) */}
-        <nav className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8 text-sm font-medium text-slate-600">
+        <nav className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8 text-sm font-semibold text-black">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.label}

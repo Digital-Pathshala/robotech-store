@@ -318,6 +318,21 @@ export default function AdminKitsPage() {
                 </div>
               </>
             )}
+
+            {composition === "standalone" && (
+              <div className="max-w-sm text-sm pt-2">
+                <label className="text-xs font-semibold block mb-1">Price (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  placeholder="Enter price"
+                  value={kitOverride}
+                  onChange={(e) => setKitOverride(e.target.value)}
+                  className="rt-input w-full"
+                />
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
